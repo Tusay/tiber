@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIBER</title>
+<style>
+  :root { --fg: #1b1b1f; --muted: #6b6b76; --line: #d9d9e0; --accent: #0f7c8c; --bg: #fafafa; }
+  * { box-sizing: border-box; }
+  html { overflow-y: scroll; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--fg); background: var(--bg);
+         font-feature-settings: "calt" 0; }   /* keeps the x in skycell names (290p50x46y76) from turning into a times sign */
+  #top { padding: 10px 18px 6px; border-bottom: 1px solid var(--line); background: #fff; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  h1 { margin: 0 12px 0 0; font-size: 21px; letter-spacing: 0.5px; white-space: nowrap; }
+  h1 small { font-size: 12.5px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+  form { display: flex; gap: 8px; align-items: center; }
+  input[type=text] { width: clamp(180px, 21vw, 320px); padding: 6px 10px; font-size: 14px; border: 1px solid #bbb; border-radius: 6px; }
+  button { padding: 6px 12px; font-size: 14px; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  #toolbar { display: none; gap: 0; margin-left: 6px; align-items: center; }
+  #toolbar button.lv { background: #fff; color: var(--accent); border-radius: 0; font-weight: 400; border-left: none; padding: 6px 10px; }
+  #toolbar button.lv:first-child { border-radius: 6px 0 0 6px; border-left: 1px solid var(--accent); }
+  #toolbar #lvRGB { border-radius: 0 6px 6px 0; }
+  #toolbar button.lv.on { background: var(--accent); color: #fff; font-weight: 600; }
+  #save { margin-left: 12px; display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--accent); }
+  #save svg { width: 16px; height: 16px; }
+  #status { color: var(--muted); min-height: 20px; margin-top: 3px; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #status.error { color: #b3261e; }
+  main { display: none; gap: 20px; padding: 12px 18px 8px; align-items: flex-start; flex-wrap: wrap; }
+  #panels { display: flex; gap: 14px; align-items: flex-start; }
+  #zoomwrap { position: relative; }
+  .pcol { display: flex; flex-direction: column; }
+  .showbar { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: 2px; color: #444; }
+  .showbar label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; user-select: none; }
+  .showbar input { margin: 0; accent-color: #0e7c86; cursor: pointer; }
+  canvas { display: block; }
+  #wide { cursor: pointer; }
+  #zoom { cursor: crosshair; touch-action: none; }
+  #overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
+  #ovnote { position: absolute; top: 8px; left: 0; right: 0; display: flex; justify-content: center; }
+  #ovmain { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .note { background: rgba(0,0,0,0.65); color: #fff; padding: 5px 10px; border-radius: 6px; font-size: 12.5px; max-width: 90%; text-align: center; }
+  .box { background: rgba(0,0,0,0.62); color: #fff; font-weight: 600; padding: 10px 16px; border-radius: 8px; text-align: center; min-width: 220px; max-width: 86%; }
+  .box .sub { font-weight: 400; }
+  .box .bar { height: 6px; background: rgba(255,255,255,0.25); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .box .bar div { height: 100%; background: #5fd0de; width: 0; }
+  .box.err { background: rgba(110,20,20,0.88); font-weight: 500; pointer-events: auto; }
+  .box.err button { margin-top: 8px; background: #fff; color: #7a1414; border-color: #fff; }
+  #below { display: flex; gap: 12px; margin-top: 8px; height: 128px; }
+  #below .card { height: 100%; margin: 0; overflow: hidden; }
+  #cursorcard { flex: 0 0 44%; }
+  #listcard { flex: 1 1 auto; min-width: 0; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; margin-bottom: 10px; }
+  .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin: 0 0 4px; }
+  #readout { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; white-space: pre; overflow: hidden; min-height: 36px; }
+  #tline { margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #imglist { position: relative; height: 76px; overflow-y: auto; overflow-x: hidden; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  #imglist div { padding: 0 4px; border-radius: 3px; cursor: pointer; white-space: pre; }
+  #imglist div:hover { background: #eef6f7; }
+  #imglist div.on { background: var(--accent); color: #fff; }
+  #imglist div.miss { color: #999; }
+  #side { flex: 0 0 auto; }
+  #map { cursor: default; }
+  #maphint { min-height: 17px; margin: 2px 0 8px; font-size: 12px; line-height: 1.45; }
+  #maphint .key { cursor: pointer; white-space: nowrap; margin-right: 10px; }
+  #maphint .key:hover { text-decoration: underline; }
+  #maphint .key.on { font-weight: 600; }
+  #maphint .key i, #maphint .keycell i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
+  #maphint .key i { opacity: 0.55; }
+  #maphint .keycell { white-space: nowrap; }
+  #maphint .keycell i { box-sizing: border-box; border: 2px solid #007c8c; }
+  .warn { color: #8a5300; font-size: 12.5px; }
+  .fname { font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+  .sw { display: inline-block; width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; border: 1px solid #222; }
+  #splash { display: none; max-width: 1000px; margin: 18px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px 24px; }
+  h1 a { color: inherit; text-decoration: none; }
+  h1 a:hover { color: var(--accent); }
+  .ex { border-collapse: collapse; margin: 4px 0 12px; }
+  .ex td { padding: 2px 16px 2px 0; vertical-align: baseline; }
+  .ex tr.grp td { padding-top: 12px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .ex a { font-weight: 600; white-space: nowrap; }
+  .ex code.cp { user-select: all; -webkit-user-select: all; cursor: text; font-size: 12.5px; background: #f2f4f6; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+  #splash h2 { margin-top: 0; }
+  .keys { border-collapse: collapse; }
+  .keys td { padding: 0 10px 0 0; font-size: 12px; white-space: nowrap; line-height: 1.5; }
+  .keys td:first-child { font-family: ui-monospace, Menlo, monospace; }
+  .small { font-size: 12.5px; color: var(--muted); }
+  a { color: var(--accent); }
+  #row2 { display: flex; gap: 16px; justify-content: space-between; align-items: baseline; }
+  #foot { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="row">
+    <h1><a id="home" href="./" title="Back to the start page">TIBER</a> <small>Target Image Browser for Exposures from Roman</small></h1>
+    <form id="form" autocomplete="off">
+      <input id="target" type="text" placeholder="Target name, or RA Dec (degrees or hh:mm:ss dd:mm:ss)" aria-label="Target">
+      <button id="go" type="submit">Show</button>
+    </form>
+    <div id="toolbar">
+      <button class="lv on" id="lvL2" type="button" aria-pressed="true">Detector images (L2)</button><button class="lv" id="lvL3" type="button" aria-pressed="false">Mosaics (L3)</button><button class="lv" id="lvRGB" type="button" aria-pressed="false">Color (L3)</button>
+      <button id="save" type="button" title="Save both panels as a PNG (or press s)" aria-label="Save view">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Save view</button>
+    </div>
+  </div>
+  <div id="row2"><div id="status"></div><div id="foot" class="small"></div></div>
+</div>
+
+<div id="splash"></div>
+
+<main id="main">
+  <div id="leftcol">
+    <div id="panels">
+      <div class="pcol"><canvas id="wide"></canvas>
+        <div class="showbar small" id="showWide" role="group" aria-label="Marks on the left image (and in saved views)">
+          <span>Show:</span>
+          <label><input type="checkbox" id="shWideBox" checked> zoom box</label>
+          <label><input type="checkbox" id="shWideArrows" checked> N/E arrows</label>
+          <label><input type="checkbox" id="shWideTarget" checked> target circle</label>
+        </div>
+      </div>
+      <div class="pcol"><div id="zoomwrap"><canvas id="zoom"></canvas><div id="overlay"><div id="ovnote"></div><div id="ovmain"></div></div></div>
+        <div class="showbar small" id="showZoom" role="group" aria-label="Marks on the zoom panel (and in saved views)">
+          <span>Show:</span>
+          <label><input type="checkbox" id="shZoomArrows" checked> N/E arrows</label>
+          <label><input type="checkbox" id="shZoomTarget" checked> crosshairs</label>
+        </div>
+      </div>
+    </div>
+    <div id="below">
+      <div class="card" id="cursorcard"><h2>Cursor</h2><div id="readout"></div><div id="tline" class="small"></div></div>
+      <div class="card" id="listcard"><h2>Images of this target</h2><div id="imglist"></div><div id="pendnote" class="small"></div></div>
+    </div>
+  </div>
+  <div id="side">
+    <div id="mapwrap"><canvas id="map"></canvas><div id="maphint" class="small"></div></div>
+    <div class="card"><h2>Image <span id="imgpos"></span></h2><div id="info"></div></div>
+    <div class="card"><h2>Controls</h2>
+      <table class="keys">
+        <tr><td>← →</td><td>previous / next image</td></tr>
+        <tr><td>↑ ↓, scroll</td><td>zoom in / out</td></tr>
+        <tr><td>drag</td><td>pan the zoom panel</td></tr>
+        <tr><td>click left</td><td>move the zoom there</td></tr>
+        <tr><td>t / r</td><td>back to target / start view</td></tr>
+        <tr><td>c</td><td id="ckey">zoom colors: automatic</td></tr>
+        <tr><td>m</td><td id="mkey">left colors: whole image</td></tr>
+        <tr><td>n</td><td id="nkey">north up: off</td></tr>
+        <tr><td>g</td><td>gray out bad pixels, or not</td></tr>
+        <tr><td>l</td><td>next tab (L2, L3, color)</td></tr>
+        <tr><td>s</td><td>save the view (PNG)</td></tr>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+
+"use strict";
+// ---------------------------------------------------------------------------------------------------------------
+// Settings. Query parameters can point the page at other servers (used for testing):
+//   ?site=<url of the index folder>&s3=<url of the image storage>&resolver=<name-lookup url prefix>&stall=<seconds>
+// ---------------------------------------------------------------------------------------------------------------
+const PARAMS = new URLSearchParams(location.search);
+const SITE = (PARAMS.get("site") || ".").replace(/\/$/, "");
+const RESOLVERS = PARAMS.get("resolver") ? [["the name service", PARAMS.get("resolver")]] :
+  [["the name service (CDS Sesame, Strasbourg)", "https://cds.unistra.fr/cgi-bin/nph-sesame/-oxp/~SNV?"],
+   ["the name service's Harvard mirror", "https://vizier.cfa.harvard.edu/viz-bin/nph-sesame/-oxp/~SNV?"]];
+const NAME_TIMEOUT_S = 15, SITE_TIMEOUT_S = 30;
+const STALL_S = Number(PARAMS.get("stall")) || 30;   // a storage request is abandoned after this long with no data
+const NPIX = 4088;                 // L2 science array is 4088 x 4088
+const START_HALF_ARCSEC = 8;       // half-width of the first view, as in the desktop viewer
+const MAX_HALF_ARCSEC = 120;
+const HEADER_LIMIT = 128 * 2 ** 20;   // longest text header read (mosaics from many exposures have headers of megabytes)
+const EDGE_MARGIN_ARCSEC = 1;      // target must lie at least this far inside an image
+const LOG_FLOOR = 1e-4;            // zero or negative values are shown at this level (lowest color)
+const MAGMA = "00000401000501010601010802010902020b02020d03030f03031204041405041606051806051a07061c08071e0907200a08220b0924" +
+  "0c09260d0a290e0b2b100b2d110c2f120d31130d34140e36150e38160f3b180f3d19103f1a10421c10441d11471e114920114b21114e" +
+  "22115024125325125527125829115a2a115c2c115f2d11612f116331116533106734106936106b38106c390f6e3b0f703d0f713f0f72" +
+  "400f74420f75440f764510774710784910784a10794c117a4e117b4f127b51127c52137c54137d56147d57157e59157e5a167e5c167f" +
+  "5d177f5f187f601880621980641a80651a80671b80681c816a1c816b1d816d1d816e1e81701f81721f81732081752181762181782281" +
+  "7922827b23827c23827e24828025828125818326818426818627818827818928818b29818c29818e2a81902a81912b81932b80942c80" +
+  "962c80982d80992d809b2e7f9c2e7f9e2f7fa02f7fa1307ea3307ea5317ea6317da8327daa337dab337cad347cae347bb0357bb2357b" +
+  "b3367ab5367ab73779b83779ba3878bc3978bd3977bf3a77c03a76c23b75c43c75c53c74c73d73c83e73ca3e72cc3f71cd4071cf4070" +
+  "d0416fd2426fd3436ed5446dd6456cd8456cd9466bdb476adc4869de4968df4a68e04c67e24d66e34e65e44f64e55064e75263e85362" +
+  "e95462ea5661eb5760ec5860ed5a5fee5b5eef5d5ef05f5ef1605df2625df2645cf3655cf4675cf4695cf56b5cf66c5cf66e5cf7705c" +
+  "f7725cf8745cf8765cf9785df9795df97b5dfa7d5efa7f5efa815ffb835ffb8560fb8761fc8961fc8a62fc8c63fc8e64fc9065fd9266" +
+  "fd9467fd9668fd9869fd9a6afd9b6bfe9d6cfe9f6dfea16efea36ffea571fea772fea973feaa74feac76feae77feb078feb27afeb47b" +
+  "feb67cfeb77efeb97ffebb81febd82febf84fec185fec287fec488fec68afec88cfeca8dfecc8ffecd90fecf92fed194fed395fed597" +
+  "fed799fed89afdda9cfddc9efddea0fde0a1fde2a3fde3a5fde5a7fde7a9fde9aafdebacfcecaefceeb0fcf0b2fcf2b4fcf4b6fcf6b8" +
+  "fcf7b9fcf9bbfcfbbdfcfdbf";
+const DQ_BITS = ["DO_NOT_USE", "SATURATED", "JUMP_DET", "DROPOUT", "GW_AFFECTED_DATA", "PERSISTENCE", "AD_FLOOR",
+  "OUTLIER", "UNRELIABLE_ERROR", "NON_SCIENCE", "DEAD", "HOT", "WARM", "LOW_QE", "bit14", "TELEGRAPH", "NONLINEAR",
+  "BAD_REF_PIXEL", "NO_FLAT_FIELD", "NO_GAIN_VALUE", "NO_LIN_CORR", "NO_SAT_CHECK", "UNRELIABLE_BIAS",
+  "UNRELIABLE_DARK", "UNRELIABLE_SLOPE", "UNRELIABLE_FLAT", "RESERVED_5", "RESERVED_6", "UNRELIABLE_RESET",
+  "RESERVED_7", "OTHER_BAD_PIXEL", "REFERENCE_PIXEL"];
+
+const LUT = new Uint8Array(768);
+for (let i = 0; i < 768; i++) LUT[i] = parseInt(MAGMA.substr(2 * i, 2), 16);
+
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d) => (v >= 0 ? "+" : "") + v.toFixed(d);
+
+// ---------------------------------------------------------------------------------------------------------------
+// Spherical geometry: unit vectors, tangent-plane (gnomonic) projection, rotations
+// ---------------------------------------------------------------------------------------------------------------
+const D2R = Math.PI / 180, ARCSEC = 180 / Math.PI * 3600;
+function unit(lon, lat) { const a = lon * D2R, d = lat * D2R; return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)]; }
+function lonlat(v) { return [((Math.atan2(v[1], v[0]) / D2R) % 360 + 360) % 360, Math.asin(Math.max(-1, Math.min(1, v[2]))) / D2R]; }
+function lonlatSigned(v) { return [Math.atan2(v[1], v[0]) / D2R, Math.asin(Math.max(-1, Math.min(1, v[2]))) / D2R]; }
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function basis(lon0, lat0) {
+  const a = lon0 * D2R, d = lat0 * D2R;
+  return { e0: [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)],
+           ee: [-Math.sin(a), Math.cos(a), 0],
+           en: [-Math.sin(d) * Math.cos(a), -Math.sin(d) * Math.sin(a), Math.cos(d)] };
+}
+function project(v, b) { const z = dot(v, b.e0); return [dot(v, b.ee) / z * ARCSEC, dot(v, b.en) / z * ARCSEC]; }
+function deproject(xi, eta, b) {
+  const x = xi / ARCSEC, y = eta / ARCSEC;
+  const p = [b.e0[0] + x * b.ee[0] + y * b.en[0], b.e0[1] + x * b.ee[1] + y * b.en[1], b.e0[2] + x * b.ee[2] + y * b.en[2]];
+  const n = Math.hypot(p[0], p[1], p[2]); return [p[0] / n, p[1] / n, p[2] / n];
+}
+function quatMatrix(q) {
+  const n = Math.hypot(q[0], q[1], q[2], q[3]); const w = q[0] / n, x = q[1] / n, y = q[2] / n, z = q[3] / n;
+  return [[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+          [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+          [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]];
+}
+const mul = (M, v) => [M[0][0] * v[0] + M[0][1] * v[1] + M[0][2] * v[2], M[1][0] * v[0] + M[1][1] * v[1] + M[1][2] * v[2], M[2][0] * v[0] + M[2][1] * v[1] + M[2][2] * v[2]];
+const mulT = (M, v) => [M[0][0] * v[0] + M[1][0] * v[1] + M[2][0] * v[2], M[0][1] * v[0] + M[1][1] * v[1] + M[2][1] * v[2], M[0][2] * v[0] + M[1][2] * v[1] + M[2][2] * v[2]];
+
+// ---------------------------------------------------------------------------------------------------------------
+// Pixel <-> sky recipe built by roman_index_build.py (exact to ~0.01 milliarcsec against the pipeline's gwcs):
+//   (u, v) = ((x - 2043.5)/2044, (y - 2043.5)/2044);  V2, V3 = degree-5 polynomials in (u, v) (arcsec)
+//   gnomonic projection of (V2, V3) about the detector center -> (xi, eta);  (xi', eta') = A (xi, eta) + b
+//   deproject, then rotate by the image's quaternion -> sky
+// ---------------------------------------------------------------------------------------------------------------
+class Recipe {
+  constructor(model, rec) {
+    this.c2 = model.c2; this.c3 = model.c3; this.deg = model.degree;
+    this.b = basis(model.ref[0] / 3600, model.ref[1] / 3600);
+    this.R = quatMatrix(rec[4]); this.A = rec[5]; this.bb = rec[6];
+    const [a, b_, c, d] = this.A, det = a * d - b_ * c;
+    this.Ai = [d / det, -b_ / det, -c / det, a / det];
+  }
+  terms(x, y) {
+    const u = (x - (NPIX - 1) / 2) / (NPIX / 2), v = (y - (NPIX - 1) / 2) / (NPIX / 2), t = [], du = [], dv = [];
+    for (let k = 0; k <= this.deg; k++) for (let i = 0; i <= k; i++) {
+      t.push(u ** i * v ** (k - i));
+      du.push(i ? i * u ** (i - 1) * v ** (k - i) : 0);
+      dv.push(k - i ? (k - i) * u ** i * v ** (k - i - 1) : 0);
+    }
+    return [t, du, dv];
+  }
+  v23(x, y) {
+    const [t] = this.terms(x, y); let v2 = 0, v3 = 0;
+    for (let i = 0; i < t.length; i++) { v2 += this.c2[i] * t[i]; v3 += this.c3[i] * t[i]; }
+    return [v2, v3];
+  }
+  pixToSky(x, y) {
+    const [v2, v3] = this.v23(x, y);
+    const [u, v] = project(unit(v2 / 3600, v3 / 3600), this.b);
+    const A = this.A, wx = A[0] * u + A[1] * v + this.bb[0], wy = A[2] * u + A[3] * v + this.bb[1];
+    return lonlat(mul(this.R, deproject(wx, wy, this.b)));
+  }
+  skyToPix(ra, dec) {
+    const [wx, wy] = project(mulT(this.R, unit(ra, dec)), this.b);
+    const ex = wx - this.bb[0], ey = wy - this.bb[1], Ai = this.Ai;
+    const [V2, V3] = lonlatSigned(deproject(Ai[0] * ex + Ai[1] * ey, Ai[2] * ex + Ai[3] * ey, this.b)).map((a) => a * 3600);
+    // Newton iterations on the polynomial, from the linear terms (order: 1, v, u, ...)
+    const c2 = this.c2, c3 = this.c3, det = c2[2] * c3[1] - c2[1] * c3[2];
+    let u = ((V2 - c2[0]) * c3[1] - (V3 - c3[0]) * c2[1]) / det, v = ((V3 - c3[0]) * c2[2] - (V2 - c2[0]) * c3[2]) / det;
+    let x = u * NPIX / 2 + (NPIX - 1) / 2, y = v * NPIX / 2 + (NPIX - 1) / 2;
+    for (let it = 0; it < 30; it++) {
+      const [t, du, dv] = this.terms(x, y);
+      let f2 = -V2, f3 = -V3, a = 0, b = 0, c = 0, d = 0;
+      for (let i = 0; i < t.length; i++) { f2 += c2[i] * t[i]; f3 += c3[i] * t[i]; a += c2[i] * du[i]; b += c2[i] * dv[i]; c += c3[i] * du[i]; d += c3[i] * dv[i]; }
+      const s = NPIX / 2, D = a * d - b * c, dx = (d * f2 - b * f3) / D * s, dy = (a * f3 - c * f2) / D * s;
+      x -= dx; y -= dy;
+      if (Math.abs(dx) + Math.abs(dy) < 1e-7) break;
+    }
+    return [x, y];
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// LZ4 block decoder (the compression used inside Roman's ASDF files)
+// ---------------------------------------------------------------------------------------------------------------
+function lz4Block(src, dst) {
+  let s = 0, d = 0; const n = src.length;
+  while (s < n) {
+    const token = src[s++];
+    let lit = token >> 4;
+    if (lit === 15) { let b; do { b = src[s++]; lit += b; } while (b === 255); }
+    dst.set(src.subarray(s, s + lit), d); s += lit; d += lit;
+    if (s >= n) break;
+    const off = src[s] | (src[s + 1] << 8); s += 2;
+    let len = token & 15;
+    if (len === 15) { let b; do { b = src[s++]; len += b; } while (b === 255); }
+    len += 4;
+    let m = d - off;
+    if (off === 0 || m < 0) throw new Error("corrupt LZ4 data");
+    if (off >= len) { dst.copyWithin(d, m, m + len); d += len; }
+    else for (let i = 0; i < len; i++) dst[d++] = dst[m++];
+  }
+  return d;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Reading files from STScI's public storage over HTTP Range requests
+//   * every request belongs to the image it is for, and is canceled when that image is left, so stale
+//     downloads never hold up the image being looked at (browsers allow ~6 at a time per server);
+//   * a request is abandoned if the storage sends nothing for STALL_S seconds (instead of waiting forever);
+//   * bytes are counted for the progress display only by the task they belong to.
+// ---------------------------------------------------------------------------------------------------------------
+// fetch() with a time limit; failures say which service did not answer (name service and this site)
+async function fetchT(url, opts, seconds, what) {
+  try { return await fetch(url, { ...opts, signal: AbortSignal.timeout(seconds * 1000) }); }
+  catch (e) {
+    if (e.name === "TimeoutError" || e.name === "AbortError") throw new Error(`${what} did not answer within ${seconds} s`);
+    throw new Error(`${what} could not be reached (${e.message})`);
+  }
+}
+
+// Progress of the download shown over the zoom panel (one task at a time; older tasks keep counting but are not shown)
+let bytesFetched = 0, TASK = null;
+function newTask(label, expect) { const t = { label, got: 0, expect: expect || 0, last: 0 }; TASK = t; renderProgress(true); return t; }
+function setTask(t, label, expect, keepCount) {
+  t.label = label; if (expect !== undefined) { t.expect = expect; if (!keepCount) t.got = 0; }
+  if (t === TASK) renderProgress(true);
+}
+function endTask(t) { if (t && TASK === t) { TASK = null; $("ovmain").innerHTML = ""; } }
+function renderProgress(force) {
+  const t = TASK; if (!t) return;
+  const now = performance.now(); if (!force && now - t.last < 120) return; t.last = now;
+  const mb = (b) => (b / 1e6).toFixed(1), frac = t.expect ? Math.min(1, t.got / t.expect) : 0;
+  $("ovmain").innerHTML = `<div class="box">${t.label}` + (t.expect ? `<br><span class="sub">${mb(t.got)} of ${mb(t.expect)} MB</span>` +
+    `<div class="bar"><div style="width:${(100 * frac).toFixed(0)}%"></div></div>` : t.got ? `<br><span class="sub">${mb(t.got)} MB</span>` : "") + "</div>";
+}
+
+function canceledError() { const e = new Error("canceled"); e.canceled = true; return e; }
+// At most MAX_REQUESTS storage requests at a time (browsers allow about 6 per server); the rest wait here, outside the
+// browser's own queue, so that waiting time never counts against the stall limit. Low-priority requests go last.
+const MAX_REQUESTS = 4, waiting = [];
+let active = 0;
+function requestSlot(signal, low) {
+  if (active < MAX_REQUESTS) { active++; return Promise.resolve(); }
+  return new Promise((res, rej) => {
+    const item = { res, low }, i = low ? -1 : waiting.findIndex((w) => w.low);
+    if (i < 0) waiting.push(item); else waiting.splice(i, 0, item);
+    if (signal) signal.addEventListener("abort", () => {
+      const j = waiting.indexOf(item); if (j >= 0) { waiting.splice(j, 1); rej(canceledError()); }
+    }, { once: true });
+  });
+}
+function releaseSlot() { const next = waiting.shift(); if (next) next.res(); else active--; }
+// One request: start >= 0 reads bytes start..end; start < 0 reads the last -start bytes; start === null the whole file
+async function getBytes(url, start, end, o = {}) {
+  if (o.signal && o.signal.aborted) throw canceledError();
+  await requestSlot(o.signal, o.priority === "low");
+  try { return await getBytesNow(url, start, end, o); } finally { releaseSlot(); }
+}
+async function getBytesNow(url, start, end, o) {
+  const ac = new AbortController(); let why = "";
+  const kill = (w) => { if (!why) { why = w; ac.abort(); } };
+  const outer = o.signal, onOuter = () => kill("canceled");
+  if (outer) { if (outer.aborted) throw canceledError(); outer.addEventListener("abort", onOuter, { once: true }); }
+  let timer = setTimeout(() => kill("stalled"), STALL_S * 1000);
+  const poke = () => { clearTimeout(timer); timer = setTimeout(() => kill("stalled"), STALL_S * 1000); };
+  const fail = (e) => why === "canceled" ? canceledError() : why === "stalled"
+    ? new Error(`STScI's storage stopped sending data (nothing for ${STALL_S} s)`) : new Error(`STScI's storage could not be reached (${e.message})`);
+  try {
+    const init = { cache: "no-store", signal: ac.signal, priority: o.priority || "high" };
+    if (start !== null) init.headers = { Range: start < 0 ? `bytes=${start}` : `bytes=${start}-${end}` };
+    let r;
+    try { r = await fetch(url, init); } catch (e) { throw fail(e); }
+    if (r.status === 404 || r.status === 403) { const e = new Error("the file is not on STScI's public storage"); e.missing = true; throw e; }
+    if (start !== null ? r.status !== 206 : !r.ok) throw new Error(`STScI's storage answered ${r.status}`);
+    poke();
+    const n = parseInt(r.headers.get("Content-Length") || "0", 10), parts = []; let got = 0;
+    const reader = r.body.getReader();
+    for (;;) {
+      let res;
+      try { res = await reader.read(); } catch (e) { throw fail(e); }
+      if (res.done) break;
+      poke(); parts.push(res.value); got += res.value.length; bytesFetched += res.value.length;
+      if (o.task) { o.task.got += res.value.length; if (o.task === TASK) renderProgress(); }
+    }
+    if (n && got !== n) throw new Error("the download from STScI's storage was cut short");
+    const buf = new Uint8Array(got); let p = 0; for (const x of parts) { buf.set(x, p); p += x.length; }
+    return buf;
+  } finally { clearTimeout(timer); if (outer) outer.removeEventListener("abort", onOuter); }
+}
+
+class AsdfFile {
+  constructor(url) { this.url = url; }
+  // The text header. A mosaic's header ends with individual_image_cal_logs: for every detector image that went into
+  // the mosaic, a copy of the mosaic pipeline's log, which itself has lines about every image. It grows as the square
+  // of their number (9 KB per copy for 2 images; roughly 18 MB in all for 84) and nothing in it is needed, so reading
+  // stops where it starts once the arrays have been described. The block index at the end of the file says where the
+  // first binary block starts, which is where the header ends. Without a block index the header is read in growing
+  // pieces until its end turns up.
+  async header(o) {
+    if (this.yaml) return this.yaml;
+    const offs = await this.blockOffsets(o, true), dec = new TextDecoder("latin1"), mb = (n) => `${(n / 2 ** 20).toFixed(1)} MB`;
+    const notAsdf = (s) => s.startsWith("#ASDF") ? "" : "; the file does not begin like an ASDF file";
+    const done = (text, end, yamlEnd) => { this.yaml = text.slice(0, end); this.yamlEnd = yamlEnd; return this.yaml; };
+    if (offs.length && offs[0] > 0) {
+      const H = offs[0], stop = Math.min(H, HEADER_LIMIT), LOGS = "\n  individual_image_cal_logs:"; let text = "";
+      for (let size = 1048576; text.length < stop; size *= 4) {
+        const want = Math.min(stop, text.length + size) - text.length;
+        const buf = await getBytes(this.url, text.length, text.length + want - 1, o);
+        text += dec.decode(buf);
+        const k = text.indexOf(LOGS);
+        if (k >= 0 && /\n  data: !core\/ndarray/.test(text.slice(0, k))) { this.logsSkipped = H - k - 1; return done(text, k + 1, H); }
+        if (buf.length < want) break;
+      }
+      const end = text.lastIndexOf("\n...\n");
+      if (end >= 0) return done(text, end + 1, end + 5);
+      // What was found goes into the error message, so that a failure can be traced from its text alone
+      throw new Error(`could not find the end of the file's text header (read ${mb(text.length)}; the file's block index ` +
+        `puts the end at ${mb(H)}${H > HEADER_LIMIT ? `, more than this page reads (${mb(HEADER_LIMIT)})` : ""}${notAsdf(text)})`);
+    }
+    let text = "";
+    for (let size = 262144; text.length < HEADER_LIMIT; size *= 4) {
+      const buf = await getBytes(this.url, text.length, text.length + size - 1, o), from = Math.max(0, text.length - 4);
+      text += dec.decode(buf);
+      const end = text.indexOf("\n...\n", from);
+      if (end >= 0) return done(text, end + 1, end + 5);
+      if (buf.length < size) break;
+    }
+    throw new Error(`could not find the end of the file's text header (read ${mb(text.length)}; the file has no block index${notAsdf(text)})`);
+  }
+  ndarray(key) {
+    const m = this.yaml.match(new RegExp(`\\n  ${key}: !core/ndarray-[\\d.]+\\n((?:    .*\\n)+)`));
+    if (!m) throw new Error(`no '${key}' array in the file`);
+    const get = (k) => { const r = m[1].match(new RegExp(`\\n?    ${k}: (.*)\\n`)); return r ? r[1].trim() : null; };
+    return { source: parseInt(get("source")), datatype: get("datatype"), byteorder: get("byteorder") || "little", shape: JSON.parse(get("shape")) };
+  }
+  // Offsets of the binary blocks, from the block index at the end of the file (indexOnly: [] if there is none);
+  // otherwise found by walking the blocks one header at a time from the end of the text header
+  async blockOffsets(o, indexOnly) {
+    if (this.offsets) return this.offsets;
+    if (this.indexed === undefined) {
+      let offs = [];
+      for (const n of [16384, 1048576]) {
+        const tail = new TextDecoder("latin1").decode(await getBytes(this.url, -n, 0, o)), i = tail.indexOf("#ASDF BLOCK INDEX");
+        if (i >= 0) { offs = [...tail.slice(i).matchAll(/\n- (\d+)/g)].map((m) => parseInt(m[1])); break; }
+        if (tail.length < n) break;
+      }
+      this.indexed = offs;
+    }
+    if (this.indexed.length) return (this.offsets = this.indexed);
+    if (indexOnly) return [];
+    const offs = []; let off = this.yamlEnd;
+    for (let k = 0; k < 64; k++) { const h = await this.blockHeaderAt(off, o); if (!h) break; offs.push(off); off = h.dataStart + h.allocated; }
+    return (this.offsets = offs);
+  }
+  async blockHeaderAt(off, o) {
+    const b = await getBytes(this.url, off, off + 63, o);
+    if (b[0] !== 0xd3 || b[1] !== 0x42 || b[2] !== 0x4c || b[3] !== 0x4b) return null;
+    const dv = new DataView(b.buffer, b.byteOffset), hs = dv.getUint16(4);
+    return { dataStart: off + 6 + hs, compression: new TextDecoder("latin1").decode(b.subarray(10, 14)).replace(/\0/g, ""),
+             allocated: Number(dv.getBigUint64(14)), used: Number(dv.getBigUint64(22)), size: Number(dv.getBigUint64(30)) };
+  }
+  async array(key, o) {
+    await this.header(o);
+    const info = this.ndarray(key), offsets = await this.blockOffsets(o);
+    const h = await this.blockHeaderAt(offsets[info.source], o);
+    if (!h) throw new Error(`bad block header for '${key}'`);
+    return new ChunkedArray(this, info, h);
+  }
+}
+
+// One 2-D array of an ASDF file. LZ4-compressed arrays are a chain of chunks, each a 4-byte big-endian length L,
+// a 4-byte little-endian raw size (4,194,304 bytes = 1,048,576 values), then an LZ4 block. Only the chunks under the
+// view are downloaded. Where chunks are all the same size (incompressible L2 data) chunk k starts at a computable
+// offset; otherwise (mosaics, with blank and filled areas) the chain of lengths is walked up to the chunk needed.
+const WHOLE_LIMIT = 8e6;          // arrays smaller than this once compressed (DQ flags) are fetched in one request
+class ChunkedArray {
+  constructor(file, info, h) {
+    this.file = file; this.h = h; this.ny = info.shape[0]; this.nx = info.shape[1]; this.type = info.datatype;
+    this.itemsize = { float32: 4, uint32: 4, int32: 4, float16: 2, uint16: 2, int16: 2, uint8: 1 }[info.datatype];
+    if (!this.itemsize) throw new Error(`unsupported data type ${info.datatype}`);
+    this.chunks = new Map(); this.pending = new Map();
+  }
+  init(o) {
+    if (!this.initing) this.initing = this.init_(o).catch((e) => { this.initing = null; throw e; });
+    return this.initing;
+  }
+  async init_(o) {
+    const h = this.h, ds = h.dataStart;
+    if (h.compression === "") { this.raw = true; this.chunkRaw = 4194304; this.n = Math.ceil(h.size / this.chunkRaw); return; }
+    if (h.compression !== "lz4") throw new Error(`unsupported compression '${h.compression}'`);
+    if (h.used <= WHOLE_LIMIT) {
+      const w = await getBytes(this.file.url, ds, ds + h.used - 1, o), dv = new DataView(w.buffer, w.byteOffset);
+      const starts = []; for (let p = 0; p + 8 <= w.length; p += 4 + dv.getUint32(p)) starts.push(p);
+      this.whole = w; this.wstarts = starts; this.chunkRaw = dv.getUint32(4, true); this.n = starts.length;
+      return;
+    }
+    const b = await getBytes(this.file.url, ds, ds + 7, o), dv = new DataView(b.buffer, b.byteOffset);
+    this.L0 = dv.getUint32(0); this.chunkRaw = dv.getUint32(4, true);
+    this.n = Math.ceil(h.size / this.chunkRaw);
+    this.starts = [ds, ds + 4 + this.L0];                         // known chunk starts (walked so far)
+    this.equal = (this.n - 1) * (4 + this.L0) < h.used && h.used <= this.n * (4 + this.L0);
+    if (this.equal && this.n > 1) {                               // check the guess where it would be furthest off
+      const s = ds + (this.n - 1) * (4 + this.L0), p = await getBytes(this.file.url, s, s + 7, o), v = new DataView(p.buffer, p.byteOffset);
+      this.equal = v.getUint32(0) === ds + h.used - s - 4 && v.getUint32(4, true) === this.rawSize(this.n - 1);
+    }
+  }
+  rawSize(k) { return Math.min(this.chunkRaw, this.h.size - k * this.chunkRaw); }
+  // Follow the chain of chunk lengths until the start of chunk k is known (one small request per chunk)
+  walkTo(k, o) {
+    const ds = this.h.dataStart, end = ds + this.h.used;
+    const run = async () => {
+      while (this.starts.length <= k) {
+        const pos = this.starts[this.starts.length - 1];
+        if (o && o.task) setTask(o.task, `finding the pixels in the file (step ${this.starts.length} of ${k})…`);
+        const b = await getBytes(this.file.url, pos, pos + 3, o), L = new DataView(b.buffer, b.byteOffset).getUint32(0);
+        if (L < 8 || pos + 4 + L > end) throw new Error("the file's pixel data is not laid out as expected");
+        this.starts.push(pos + 4 + L);
+      }
+      if (o && o.task && o.task.label.startsWith("finding")) setTask(o.task, "loading pixels…");
+      return this.starts[k];
+    };
+    this.walking = (this.walking || Promise.resolve()).catch(() => {}).then(run);
+    return this.walking;
+  }
+  // Where chunk k is in the file: { start, L } (L = compressed length after the 4-byte length field)
+  async span(k, o) {
+    await this.init(o);
+    const ds = this.h.dataStart, end = ds + this.h.used;
+    if (this.whole) return { mem: true, L: 0 };
+    if (this.raw) return { start: ds + k * this.chunkRaw, L: this.rawSize(k) - 4, raw: true };
+    if (this.equal) { const s = ds + k * (4 + this.L0); return { start: s, L: k < this.n - 1 ? this.L0 : end - s - 4, guess: true }; }
+    const s = await this.walkTo(k, o);
+    if (k === this.n - 1) return { start: s, L: end - s - 4 };
+    const s1 = await this.walkTo(k + 1, o);
+    return { start: s, L: s1 - s - 4 };
+  }
+  async fetchChunk(k, o) {
+    const sp = await this.span(k, o), raw = this.rawSize(k);
+    const decode = (src, ok) => {
+      const out = new Uint8Array(raw);
+      let n = -1; try { n = lz4Block(src, out); } catch (e) { n = -1; }
+      if (n !== raw) { if (ok) return null; throw new Error("could not decode the image data"); }
+      return out;
+    };
+    if (sp.mem) {
+      const w = this.whole, p = this.wstarts[k], L = new DataView(w.buffer, w.byteOffset).getUint32(p);
+      return decode(w.subarray(p + 8, p + 4 + L), false);
+    }
+    if (sp.raw) return getBytes(this.file.url, sp.start, sp.start + raw - 1, o);
+    const buf = await getBytes(this.file.url, sp.start, sp.start + 3 + sp.L, o);
+    const dv = new DataView(buf.buffer, buf.byteOffset), L = buf.length >= 8 ? dv.getUint32(0) : -1;
+    const good = L === sp.L && dv.getUint32(4, true) === raw;
+    const out = good ? decode(buf.subarray(8, 4 + L), !!sp.guess) : null;
+    if (out) return out;
+    if (sp.guess) {                                              // the equal-size guess was wrong: walk instead
+      this.equal = false; if (o && o.task) setTask(o.task, o.task.label, o.task.expect + sp.L + 4, true);
+      return this.fetchChunk(k, o);
+    }
+    throw new Error("the file's pixel data is not laid out as expected");
+  }
+  chunk(k, o) {
+    if (this.chunks.has(k)) return Promise.resolve(this.chunks.get(k));
+    if (!this.pending.has(k)) {
+      const p = this.fetchChunk(k, o).then((raw) => {
+        const T = { float32: Float32Array, uint32: Uint32Array, int32: Int32Array, uint16: Uint16Array, int16: Int16Array, uint8: Uint8Array }[this.type];
+        const arr = new T(raw.buffer, raw.byteOffset, raw.byteLength / this.itemsize);
+        this.chunks.set(k, arr); if (this.pending.get(k) === p) this.pending.delete(k);
+        if (this.onChunk) { try { this.onChunk(k); } catch (e) { console.error(e); } }
+        return arr;
+      }, (e) => { if (this.pending.get(k) === p) this.pending.delete(k); throw e; });
+      this.pending.set(k, p);
+    }
+    return this.pending.get(k);
+  }
+  chunksForRows(y0, y1) {
+    const row = this.nx * this.itemsize, a = Math.max(0, y0) * row, b = (Math.min(this.ny - 1, y1) + 1) * row - 1, out = [];
+    if (b < a) return out;
+    for (let k = Math.floor(a / this.chunkRaw); k <= Math.floor(b / this.chunkRaw); k++) out.push(k);
+    return out;
+  }
+  missing(y0, y1) { return this.chunksForRows(y0, y1).filter((k) => !this.chunks.has(k)); }
+  dropChunks(keep) { for (const k of [...this.chunks.keys()]) if (!keep || !keep.has(k)) this.chunks.delete(k); this.pending.clear(); }
+  // Value at integer pixel (x, y), or undefined if its chunk is not loaded
+  at(x, y) {
+    if (x < 0 || y < 0 || x >= this.nx || y >= this.ny || !this.chunkRaw) return undefined;
+    const i = y * this.nx + x, per = this.chunkRaw / this.itemsize, k = Math.floor(i / per), c = this.chunks.get(k);
+    return c ? c[i - k * per] : undefined;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Target lookup: coordinates typed in, or a name resolved by CDS Sesame (Centre de Donnees astronomiques de Strasbourg)
+// ---------------------------------------------------------------------------------------------------------------
+function parseCoords(text) {
+  const t = text.trim().replace(/[hdms°'"]/gi, " ").replace(/,/g, " ").replace(/\s+/g, " ");
+  const nums = t.split(" ");
+  if (!nums.every((s) => /^[+-]?\d+(\.\d*)?$|^[+-]?\.\d+$/.test(s))) {
+    const colon = text.trim().split(/\s+/);
+    if (colon.length === 2 && colon.every((s) => /^[+-]?\d+(:\d+(\.\d*)?){1,2}$/.test(s))) return sexa(colon[0].split(":"), colon[1].split(":"));
+    return null;
+  }
+  if (nums.length === 2) return [parseFloat(nums[0]), parseFloat(nums[1])];
+  if (nums.length === 6) return sexa(nums.slice(0, 3), nums.slice(3));
+  return null;
+}
+function sexa(r, d) {
+  const [h, m, s] = [...r.map(parseFloat), 0, 0].slice(0, 3);
+  const sign = String(d[0]).trim().startsWith("-") ? -1 : 1;
+  const [dd, dm, ds] = [...d.map((x) => Math.abs(parseFloat(x))), 0, 0].slice(0, 3);
+  return [15 * (h + m / 60 + s / 3600), sign * (dd + dm / 60 + ds / 3600)];
+}
+// Names resolved before are remembered in this browser, so they work even when the name service is down
+function nameCache() { try { return JSON.parse(localStorage.getItem("tiber-names") || "{}"); } catch (e) { return {}; } }
+async function resolveName(name) {
+  const key = name.trim().toUpperCase().replace(/\s+/g, " "), cached = nameCache()[key];
+  if (cached) return cached;
+  let text = null, why = [];
+  for (const [what, url] of RESOLVERS) {
+    step(`asking ${what} where ${name} is…`);
+    try {
+      const r = await fetchT(url + encodeURIComponent(name), {}, NAME_TIMEOUT_S, what);
+      text = await r.text(); break;
+    } catch (e) { why.push(e.message); }
+  }
+  if (text === null) throw new Error(why.join("; ") + ". Try again later, or type RA and Dec instead of a name");
+  const ra = text.match(/<jradeg>\s*([-+\d.eE]+)\s*<\/jradeg>/), dec = text.match(/<jdedeg>\s*([-+\d.eE]+)\s*<\/jdedeg>/);
+  if (!ra || !dec) throw new Error(`the name service does not know '${name}'; check the spelling, or type RA and Dec`);
+  const canon = text.match(/<oname>\s*([^<]+)<\/oname>/);
+  const out = [parseFloat(ra[1]), parseFloat(dec[1]), canon ? canon[1].trim() : name];
+  try { const c = nameCache(); c[key] = out; localStorage.setItem("tiber-names", JSON.stringify(c)); } catch (e) { /* storage unavailable */ }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The sky index: L2 and L3 manifests, tiles, distortion models
+// ---------------------------------------------------------------------------------------------------------------
+let MAN2 = null, MAN3 = null, MODELS = null; const TILES = new Map();
+const S3BASE = () => (PARAMS.get("s3") || MAN2.s3_base).replace(/\/$/, "");
+// One index file. packed: stored gzip-compressed as <name>.gz (index.json says "compressed": "gzip"), fetched as bytes and
+// unpacked here; the compression is lossless and only applies to the index, never to the images
+async function getJSON(url, packed = false) {
+  const r = await fetchT(packed ? url + ".gz" : url, {}, SITE_TIMEOUT_S, `this site (reading ${url.split("/").pop()})`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`this site could not supply ${url.split("/").pop()} (${r.status})`);
+  if (!packed) return r.json();
+  if (typeof DecompressionStream === "undefined") throw new Error("this browser cannot unpack the compressed image index; please update it");
+  return JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text());
+}
+const packed = () => !!(MAN2 && MAN2.compressed === "gzip");
+async function loadIndex() {
+  if (!MAN2) {
+    MAN2 = await getJSON(`${SITE}/index.json`);
+    if (!MAN2) throw new Error("the image index is missing");
+    MAN3 = await getJSON(`${SITE}/l3.json`).catch(() => null);
+    const n = (v) => v.toLocaleString();
+    $("foot").textContent = `Index: ${n(MAN2.n_images)} detector images` + (MAN3 ? `, ${n(MAN3.n_mosaics)} mosaics` : "") + ` · built ${MAN2.built.slice(0, 10)}`;
+    $("foot").title = `Index of ${n(MAN2.n_images)} Roman Wide Field Instrument detector images (L2)` +
+      (MAN3 ? ` and ${n(MAN3.n_mosaics)} mosaics (L3)` : "") + ` on STScI's public storage, plus ${n(MAN2.n_pending + (MAN3 ? MAN3.n_pending : 0))} ` +
+      `listed in MAST whose files are not there yet; built ${MAN2.built.slice(0, 10)}. Pixels are read directly from STScI's public storage.`;
+  }
+  return MAN2;
+}
+async function loadModels() { if (!MODELS) MODELS = await getJSON(`${SITE}/distortion.json`, packed()); return MODELS; }
+function nBins(band) { return Math.max(1, Math.round(360 * Math.cos((band - 89.5) * D2R))); }
+function tileKey(man, ra, dec) {
+  const band = Math.min(179, Math.max(0, Math.floor(dec) + 90)), n = nBins(band), bin = Math.min(n - 1, Math.floor(ra / 360 * n));
+  const key = `${band}_${bin}`, entry = man.tiles[key];
+  if (entry === undefined) return null;
+  if (typeof entry === "number") return key;
+  const s = entry.split, row = Math.min(s - 1, Math.max(0, Math.floor((dec - (band - 90)) * s)));
+  const col = Math.min(s - 1, Math.max(0, Math.floor((ra / 360 * n - bin) * s)));
+  return entry.sub[`${row}_${col}`] === undefined ? null : `${key}_${row}_${col}`;
+}
+async function tileData(dir, key) {
+  const k = dir + "/" + key;
+  if (!TILES.has(k)) TILES.set(k, await getJSON(`${SITE}/${dir}/${key}.json`, packed()));
+  return TILES.get(k);
+}
+// Is (ra, dec) inside a footprint polygon? Test in the tangent plane about the point (crossing-number rule)
+function inside(corners, ra, dec) {
+  const b = basis(ra, dec), xs = [], ys = [];
+  for (let i = 0; i < corners.length; i += 2) { const [x, y] = project(unit(corners[i], corners[i + 1]), b); xs.push(x); ys.push(y); }
+  let c = false;
+  for (let i = 0, j = xs.length - 1; i < xs.length; j = i++)
+    if ((ys[i] > 0) !== (ys[j] > 0) && 0 < xs[i] + (0 - ys[i]) * (xs[j] - xs[i]) / (ys[j] - ys[i])) c = !c;
+  return c;
+}
+
+// L3 mosaics: tangent-plane (TAN) coordinates. (xi, eta) [deg] = PC . CDELT . ((x, y) - crpix), gnomonic about crval
+class TanRecipe {
+  constructor(crpix, crval, cdelt, pc) {
+    this.crpix = crpix; this.cdelt = cdelt; this.pc = pc; this.b = basis(crval[0], crval[1]);
+    this.det = pc[0][0] * pc[1][1] - pc[0][1] * pc[1][0];
+  }
+  pixToSky(x, y) {
+    const dx = this.cdelt[0] * (x - this.crpix[0]), dy = this.cdelt[1] * (y - this.crpix[1]), p = this.pc;
+    return lonlat(deproject((p[0][0] * dx + p[0][1] * dy) * 3600, (p[1][0] * dx + p[1][1] * dy) * 3600, this.b));
+  }
+  skyToPix(ra, dec) {
+    const [xi, eta] = project(unit(ra, dec), this.b).map((v) => v / 3600), p = this.pc;
+    const dx = (p[1][1] * xi - p[0][1] * eta) / this.det, dy = (-p[1][0] * xi + p[0][0] * eta) / this.det;
+    return [dx / this.cdelt[0] + this.crpix[0], dy / this.cdelt[1] + this.crpix[1]];
+  }
+}
+// Reference pixels of skycells are half-integers; values worked out from MAST footprints are snapped to them
+const snapHalf = (v) => { const r = Math.round(v - 0.5) + 0.5; return Math.abs(r - v) < 0.1 ? r : v; };
+
+// ---------------------------------------------------------------------------------------------------------------
+// Viewer state. The zoom position is kept on the sky (RA, Dec and half-width in arcsec), so it stays where it is
+// when another image is shown, even if that image does not cover it.
+// ---------------------------------------------------------------------------------------------------------------
+const LEVELS = {
+  L2: { label: "Detector images (L2)", one: "Detector image (L2)", unit: "DN/s", dir: "L2", suffix: "_cal.asdf", noun: "detector image" },
+  L3: { label: "Mosaics (L3)", one: "Mosaic (L3)", unit: "MJy/sr", dir: "L3", suffix: "_coadd.asdf", noun: "mosaic" },
+  RGB: { label: "Color (L3)", one: "Color (L3)", unit: "", dir: "L3", suffix: "_coadd.asdf", noun: "color image" } };
+const LEVEL_ORDER = ["L2", "L3", "RGB"];
+const FILTER_UM = { F062: 0.62, F087: 0.87, F106: 1.06, F129: 1.29, F146: 1.46, F158: 1.58, F184: 1.84, F213: 2.13 };
+// Color of each filter in a color image: hues from blue (shortest wavelength) to red (longest), evenly by rank
+function hsv(h) { const f = (n) => { const k = (n + h / 60) % 6; return 1 - Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)]; }
+function filterTints(n) { return Array.from({ length: n }, (_, i) => hsv(n > 1 ? 240 * (1 - i / (n - 1)) : 0)); }
+const S = { target: null, lv: "L2", sets: { L2: { images: [], pending: [] }, L3: { images: [], pending: [] }, RGB: { images: [], pending: [] } },
+            i: 0, idx: { L2: 0, L3: 0, RGB: 0 }, back: null, rec: null, img: null, extra: false, view: null, cx: NaN, cy: NaN,
+            vmin: 0, vmax: 1, crange: [], autoScale: true, scaleKey: null, wideMatch: false, northUp: PARAMS.get("north") === "1", token: 0, gray: true, saved: {}, map: null, hover: null,
+            front: null, nexp: {}, recent: [], extraWhy: "", lastAt: {}, show: { wide: { box: true, arrows: true, target: true }, zoom: { arrows: true, target: true } } };
+const EXPCOL = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9"];   // exposures of a visit (map)
+const EXPTXT = ["#005A8C", "#A84400", "#00704F", "#9A4E80", "#8A6000", "#2A7FB0"];   // the same, darker, for text
+const ZOOMCOL = "#00b35a";                                // zoom box, in both panels and on the map; the target is cyan
+const P = { size: 400, WL: 54, WR: 74, ZL: 54, ZR: 74, T: 8, B: 44, gap: 14 };
+const images = new Map();                                 // image name -> Img (keeps downloaded chunks)
+const imgs = () => S.sets[S.lv].images;
+const l2rec = (r) => { const p = r[0].split("_"); return { level: "L2", name: r[0], start: r[1], exptime: r[2], filt: p[3].toUpperCase(), where: p[2].toUpperCase(), n: NPIX }; };
+
+// Pixel position of (ra, dec), checked by transforming back (null if the inversion did not converge)
+function pixOf(recipe, ra, dec) {
+  const p = recipe.skyToPix(ra, dec);
+  if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
+  const q = recipe.pixToSky(p[0], p[1]), u = unit(ra, dec), w = unit(q[0], q[1]);
+  const sep = Math.atan2(Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]), dot(u, w)) * ARCSEC;
+  return sep < 0.5 ? p : null;
+}
+// ---------------------------------------------------------------------------------------------------------------
+// Orientation. Every image is drawn in a display frame: north up (n), or else the frame of the detectors it came
+// from: a detector image as stored, a mosaic or color image turned to match a detector of its visit near the target.
+// img.R maps pixel offsets (x, y) to display offsets (u to the right, v up); img.Ri is its inverse.
+// ---------------------------------------------------------------------------------------------------------------
+const I2 = [[1, 0], [0, 1]];
+function setDisplay(img) {
+  if (!img) return;
+  let et = [-1, 0], nt = [0, 1];                             // north up, east left
+  if (!S.northUp) {
+    if (img.rec.level === "L2") { img.R = I2; img.Ri = I2; return; }
+    if (img.rec.frame) { et = img.rec.frame.east; nt = img.rec.frame.north; }
+  }
+  // A pure rotation (with a mirror flip where the two frames' handedness differs) that puts the image's north exactly
+  // on the display's north. Each frame: unit north n, and e perpendicular to n on the side where east is
+  const frame = (N, E) => {
+    const h = Math.hypot(N[0], N[1]), n = [N[0] / h, N[1] / h], r = [-n[1], n[0]], s = E[0] * r[0] + E[1] * r[1] >= 0 ? 1 : -1;
+    return [n, [s * r[0], s * r[1]]];
+  };
+  const [ns, es] = frame(img.north, img.east), [nd, ed] = frame(nt, et);
+  const R = [[nd[0] * ns[0] + ed[0] * es[0], nd[0] * ns[1] + ed[0] * es[1]], [nd[1] * ns[0] + ed[1] * es[0], nd[1] * ns[1] + ed[1] * es[1]]];
+  img.R = R; img.Ri = [[R[0][0], R[1][0]], [R[0][1], R[1][1]]];      // orthogonal: the inverse is the transpose
+}
+const toDisp = (img, dx, dy) => { const R = img.R || I2; return [R[0][0] * dx + R[0][1] * dy, R[1][0] * dx + R[1][1] * dy]; };
+const fromDisp = (img, u, v) => { const R = img.Ri || I2; return [R[0][0] * u + R[0][1] * v, R[1][0] * u + R[1][1] * v]; };
+// How a visit's detectors are turned on the sky at a position (the target unless given), from one of its level-2
+// files there (for mosaics and color images shown in the detector frame)
+const FRAMES = new Map();
+async function visitFrame(visit, at = S.target, rows2 = S.rows2) {
+  const key = `${visit} ${at.ra.toFixed(4)} ${at.dec.toFixed(4)}`;
+  if (FRAMES.has(key)) return FRAMES.get(key);
+  const { ra, dec } = at, rows = (rows2 || []).filter((r) => r[0].slice(1, 20) === visit && r[3] !== "PENDING");
+  let fr = null;
+  if (rows.length) {
+    try {
+      await loadModels();
+      // the detector holding the target, else the one whose center is nearest to it
+      const dist = (q) => { const c = q[7], n = c.length / 2; let x = 0, y = 0; for (let k = 0; k < n; k++) { x += c[2 * k]; y += c[2 * k + 1]; }
+        return Math.hypot(((x / n - ra + 540) % 360 - 180) * Math.cos(dec * D2R), y / n - dec); };
+      const r = rows.find((q) => inside(q[7], ra, dec)) || rows.slice().sort((p_, q) => dist(p_) - dist(q))[0], rc = new Recipe(MODELS[r[3]], r);
+      let [x, y] = rc.skyToPix(ra, dec);
+      if (!(x >= 0 && y >= 0 && x <= NPIX - 1 && y <= NPIX - 1)) x = y = (NPIX - 1) / 2;
+      const lf = localFrame(rc, x, y); fr = { north: lf.north, east: lf.east, det: r[0].slice(26, 31).toUpperCase() };
+    } catch (e) { fr = null; }
+  }
+  FRAMES.set(key, fr); return fr;
+}
+
+// Local pixel scale (arcsec) and the directions of north and east in pixel coordinates, at pixel (x, y)
+function localFrame(recipe, x, y) {
+  const [r0, d0] = recipe.pixToSky(x, y), [r1, d1] = recipe.pixToSky(x + 1, y), [r2, d2] = recipe.pixToSky(x, y + 1);
+  const cosd = Math.cos(d0 * D2R), dra = (a) => (((a - r0 + 180) % 360) + 360) % 360 - 180;
+  const J = [[dra(r1) * cosd * 3600, dra(r2) * cosd * 3600], [(d1 - d0) * 3600, (d2 - d0) * 3600]];
+  const det = J[0][0] * J[1][1] - J[0][1] * J[1][0], inv = [[J[1][1] / det, -J[0][1] / det], [-J[1][0] / det, J[0][0] / det]];
+  const nrm = (v) => { const n = Math.hypot(v[0], v[1]); return [v[0] / n, v[1] / n]; };
+  return { scale: Math.sqrt(Math.abs(det)), east: nrm([inv[0][0], inv[1][0]]), north: nrm([inv[0][1], inv[1][1]]) };
+}
+
+// What a mosaic's header says about how it was made: the detector images that went into it (meta.resample.members),
+// its depth (coadd_info: mean and maximum exposure time over the mosaic, first and last exposure time) and how much
+// of the skycell has data (statistics.good_pixel_fraction)
+function mosaicInfo(yaml) {
+  const out = {}, m = yaml.match(/\n\s+members: \[([^\]]*)\]/);
+  if (m) out.members = m[1].split(",").map((t) => t.trim().replace(/_cal\.asdf$/, "")).filter(Boolean);
+  const ci = yaml.match(/coadd_info: \{([^}]*)\}/);
+  if (ci) {
+    const num = (k) => { const r = ci[1].match(new RegExp(`(?:^|[\\s,{])${k}: ([0-9.eE+-]+)`)); return r ? parseFloat(r[1]) : NaN; };
+    out.mean = num("exposure_time"); out.max = num("max_exposure_time");
+    const tf = ci[1].match(/time_first: [^']*'([^']+)'/), tl = ci[1].match(/time_last: [^']*'([^']+)'/);
+    if (tf) out.first = tf[1]; if (tl) out.last = tl[1];
+  }
+  const gp = yaml.match(/good_pixel_fraction: ([0-9.eE+-]+)/); if (gp) out.filled = parseFloat(gp[1]);
+  return out;
+}
+
+// Whole-image overview built from the pixels themselves: every chunk that arrives is averaged into bins of f x f
+// pixels (about 1000 x 1000 bins), skipping DO_NOT_USE pixels; drawn in the left panel with the zoom panel's colors
+function makeLowres(n) {
+  const f = Math.ceil(n / 1024), m = Math.ceil(n / f);
+  return { f, m, sum: new Float32Array(m * m), cnt: new Uint8Array(m * m), seen: new Uint8Array(m * m), done: new Set(), version: 0 };
+}
+const scaleKeyOf = (img) => img instanceof Composite ? img.rec.name : img.unit;
+const layersOf = (img) => img instanceof Composite
+  ? img.parts.map((p, i) => ({ p, tint: img.tints[i], filt: img.rec.members[i].filt })) : [{ p: img, tint: null, filt: img.rec.filt }];
+
+// One image: its file, downloaded chunks, preview and detector map; requests are canceled when it is left
+class Img {
+  constructor(rec) {
+    const lv = LEVELS[rec.level];
+    this.rec = rec; this.recipe = rec.recipe; this.n = rec.n; this.unit = lv.unit;
+    this.base = `${S3BASE()}/${parseInt(rec.name.slice(1, 6), 10)}/${lv.dir}/${rec.name}`;
+    this.file = new AsdfFile(this.base + lv.suffix);
+    this.data = null; this.dq = null; this.preview = null; this.previewState = "none"; this.expo = undefined; this.abort = null;
+  }
+  activate() { if (!this.abort) this.abort = new AbortController(); return this; }
+  cancel() {
+    if (!this.abort) return;
+    this.abort.abort(); this.abort = null;
+    this.preparing = null; this.previewing = null; if (this.previewState === "loading") this.previewState = "none";
+    for (const a of [this.data, this.dq]) if (a) a.pending.clear();
+  }
+  // Target position: axes are offsets from the target if it is on this image, otherwise from the image center
+  setTarget() {
+    const t = pixOf(this.recipe, S.target.ra, S.target.dec), n = this.n, c = (n - 1) / 2;
+    this.hasTarget = !!t && t[0] >= -0.5 && t[1] >= -0.5 && t[0] <= n - 0.5 && t[1] <= n - 0.5;
+    this.tx = this.hasTarget ? t[0] : NaN; this.ty = this.hasTarget ? t[1] : NaN;
+    this.refx = this.hasTarget ? t[0] : c; this.refy = this.hasTarget ? t[1] : c;
+    Object.assign(this, localFrame(this.recipe, this.refx, this.refy));
+    setDisplay(this);
+  }
+  prepare(task) {
+    if (!this.preparing) {
+      const p = this.preparing = (async () => {
+        const o = { signal: this.abort && this.abort.signal, task };
+        const data = await this.file.array("data", o);
+        let dq = null;
+        if (this.rec.level === "L2") { try { dq = await this.file.array("dq", o); } catch (e) { if (e.canceled) throw e; } }
+        await data.init(o); if (dq) await dq.init(o);
+        this.data = data; this.dq = dq;
+        if (this.rec.level === "L3") this.info = mosaicInfo(this.file.yaml);
+        if (!this.lowres) this.lowres = makeLowres(this.n);
+        data.onChunk = (k) => this.noteChunk(k);
+      })().catch((e) => { if (this.preparing === p) this.preparing = null; throw e; });
+    }
+    return this.preparing;
+  }
+  loadPreview() {
+    if (this.preview || this.previewing || this.previewState === "failed" || !this.abort) return;
+    this.previewState = "loading";
+    const p = this.previewing = loadPreview(this.base + "_preview.png", { signal: this.abort.signal });
+    p.then((r) => { if (this.previewing !== p) return; this.previewing = null; this.preview = r ? r.canvas : null; this.previewGray = r;
+                    this.previewState = r ? "ok" : "failed"; scheduleWide(); },
+           (e) => { if (this.previewing !== p) return; this.previewing = null; this.previewState = e.canceled ? "none" : "failed"; scheduleWide(); });
+  }
+  // A data chunk arrived (zoom view or background loading): add it to the overview once its DQ flags are there too
+  noteChunk(k) {
+    const lr = this.lowres; if (!lr || lr.done.has(k)) return;
+    const go = () => this.addLowres(k);
+    if (this.dq) this.dq.chunk(k, { signal: this.abort && this.abort.signal, priority: "low" }).then(go, () => {}); else go();
+  }
+  addLowres(k) {
+    const lr = this.lowres, d = this.data; if (!lr || !d || lr.done.has(k)) return;
+    const arr = d.chunks.get(k), qa = this.dq ? this.dq.chunks.get(k) : null;
+    if (!arr || (this.dq && !qa)) return;
+    const per = d.chunkRaw / d.itemsize, i0 = k * per, nx = d.nx, f = lr.f, m = lr.m;
+    for (let j = 0; j < arr.length; j++) {
+      const i = i0 + j, y = (i / nx) | 0, x = i - y * nx, o = ((y / f) | 0) * m + ((x / f) | 0), v = arr[j];
+      lr.seen[o]++;
+      if (v - v === 0 && (!qa || !(qa[j] & 1))) { lr.sum[o] += v; lr.cnt[o]++; }       // finite and not DO_NOT_USE
+    }
+    lr.done.add(k); lr.version++;
+    scheduleWide();
+  }
+  get overviewFrac() { return this.lowres && this.data ? this.lowres.done.size / this.data.n : 0; }
+  // Load the rest of the image in the background, nearest the zoom first, so that the overview shows real pixels
+  async fill() {
+    // a fill started before this image was left and shown again ends by itself (its signal was aborted): not a reason to wait
+    const sig = this.abort && this.abort.signal;
+    if (!sig || this.filling === sig || !this.data || !this.lowres || this.overviewFrac >= 1) return;
+    this.filling = sig;
+    try {
+      const d = this.data, per = d.chunkRaw / d.itemsize, cy = Number.isFinite(S.cy) ? S.cy : this.n / 2;
+      const k0 = Math.floor(Math.max(0, Math.min(this.n - 1, cy)) * d.nx / per);
+      const order = [...Array(d.n).keys()].sort((a, b) => Math.abs(a - k0) - Math.abs(b - k0));
+      for (const k of order) {
+        if (!sig || sig.aborted) break;
+        if (this.lowres.done.has(k)) continue;
+        const o = { signal: sig, priority: "low" };
+        await d.chunk(k, o);
+        if (this.dq) await this.dq.chunk(k, o);
+        this.addLowres(k);
+      }
+    } catch (e) { /* canceled, or a download failed: the overview stays partial */ }
+    finally { if (this.filling === sig) this.filling = null; scheduleWide(); }
+  }
+  // Free the full-resolution pixels of an image no longer shown (its overview is kept); keep: chunk indices to keep
+  dropChunks(keep) { for (const a of [this.data, this.dq]) if (a) a.dropChunks(keep); }
+  // Detector outlines for the map: this exposure's 18 detectors (L2), or every exposure of the visit (L3)
+  loadExpo() {
+    if (this.expo !== undefined || this.expoLoading) return;
+    const visit = this.rec.level === "L2" ? this.rec.name.slice(1, 20) : this.rec.visit;
+    this.expoLoading = getJSON(`${SITE}/exposures/${visit}.json`, packed()).then((v) => {
+      this.expo = !v ? null : this.rec.level === "L2" ? v[this.rec.name.slice(0, 25)] || null : v;
+    }, () => { this.expo = null; }).then(() => { this.expoLoading = null; if (S.img === this) drawMap(); });
+  }
+}
+
+// A color image: the deepest mosaic of the same skycell in each of several filters (same pixel grid), each filter
+// shown in its own hue; colors are per-filter log stretches added together
+class Composite {
+  constructor(rec) {
+    this.rec = rec; this.recipe = rec.recipe; this.n = rec.n; this.unit = ""; this.expo = null; this.previewState = "none";
+    this.parts = rec.members.map((m) => { let p = images.get(m.name); if (!p) { p = new Img(m); images.set(m.name, p); } return p; });
+    this.tints = filterTints(this.parts.length);
+  }
+  get data() { return this.parts.every((p) => p.data) ? this.parts[0].data : null; }
+  get dq() { return null; }
+  get preview() { return null; }
+  get overviewFrac() { return this.parts.reduce((t, p) => t + p.overviewFrac, 0) / this.parts.length; }
+  activate() { this.parts.forEach((p) => p.activate()); this.abort = this.parts[0].abort; return this; }
+  cancel() { this.parts.forEach((p) => p.cancel()); }
+  setTarget() { Img.prototype.setTarget.call(this); }
+  prepare(task) { return Promise.all(this.parts.map((p) => p.prepare(task))); }
+  loadPreview() { this.parts.forEach((p) => p.loadPreview()); }
+  loadExpo() {}
+  async fill() {                                 // one filter at a time; afterwards keep only what the zoom view uses
+    for (const p of this.parts) {
+      await p.fill();
+      if (!p.abort || p.abort.signal.aborted) return;
+      if (S.img === this) p.dropChunks(viewChunks(p));
+    }
+  }
+  dropChunks(keep) { this.parts.forEach((p) => p.dropChunks(keep)); }
+}
+// Chunk indices that the current zoom view needs, for an image's data array
+function viewChunks(p) {
+  if (!p.data || !onImage()) return new Set();
+  const v = view(); return new Set(p.data.chunksForRows(Math.floor(v.y0) - 1, Math.ceil(v.y1) + 1));
+}
+
+// STScI's preview image (1080 x 1080, row 0 at the top), shown in gray as STScI renders it (its own, much narrower
+// stretch), so that it is never mistaken for this page's colors. Pure white marks both areas with no data and
+// saturated star cores: large connected white areas are no data (shown light gray)
+async function loadPreview(url, o) {
+  let buf;
+  try { buf = await getBytes(url, null, 0, { ...o, priority: "low" }); } catch (e) { if (e.canceled) throw e; return null; }
+  let bmp; try { bmp = await createImageBitmap(new Blob([buf])); } catch (e) { return null; }
+  const W = bmp.width, H = bmp.height, c = new OffscreenCanvas(W, H), x = c.getContext("2d");
+  x.drawImage(bmp, 0, 0);
+  const id = x.getImageData(0, 0, W, H), d = id.data, white = new Uint8Array(W * H), blank = new Uint8Array(W * H), gray = new Uint8Array(W * H);
+  for (let i = 0, p = 0; i < W * H; i++, p += 4) white[i] = d[p] === 255 && d[p + 1] === 255 && d[p + 2] >= 254 ? 1 : 0;
+  const seen = new Uint8Array(W * H), stack = new Int32Array(W * H), members = new Int32Array(W * H);
+  for (let i0 = 0; i0 < W * H; i0++) {
+    if (!white[i0] || seen[i0]) continue;
+    let top = 0, m = 0; stack[top++] = i0; seen[i0] = 1;
+    while (top) {
+      const i = stack[--top]; members[m++] = i;
+      const xx = i % W, yy = (i / W) | 0;
+      if (xx > 0 && white[i - 1] && !seen[i - 1]) { seen[i - 1] = 1; stack[top++] = i - 1; }
+      if (xx < W - 1 && white[i + 1] && !seen[i + 1]) { seen[i + 1] = 1; stack[top++] = i + 1; }
+      if (yy > 0 && white[i - W] && !seen[i - W]) { seen[i - W] = 1; stack[top++] = i - W; }
+      if (yy < H - 1 && white[i + W] && !seen[i + W]) { seen[i + W] = 1; stack[top++] = i + W; }
+    }
+    if (m > 1500) for (let j = 0; j < m; j++) blank[members[j]] = 1;
+  }
+  for (let p = 0, i = 0; p < d.length; p += 4, i++) {
+    const g = Math.min(255, Math.round((d[p] + d[p + 1] + d[p + 2]) / 3)); gray[i] = g;
+    d[p] = d[p + 1] = d[p + 2] = blank[i] ? 222 : g; d[p + 3] = 255;
+  }
+  x.putImageData(id, 0, 0);
+  return { canvas: c, gray, blank, W, H };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Layout: [whole image | zoom] with [cursor | image list] below; detector map, image info and controls on the right.
+// Sized so that everything fits one browser window.
+// ---------------------------------------------------------------------------------------------------------------
+function layout() {
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight, side = vw >= 1000 ? 300 : 0;
+  const head = $("top").getBoundingClientRect().height, below = $("below").getBoundingClientRect().height || 128;
+  const bar = $("showWide").getBoundingClientRect().height || 22;
+  const byW = (vw - 40 - (side ? side + 20 : 0) - P.gap - P.WL - P.WR - P.ZL - P.ZR) / 2;
+  const byH = vh - head - 12 - P.T - P.B - 8 - below - 10 - bar - 2;
+  P.size = Math.floor(Math.max(240, Math.min(820, byW, byH)));
+  const dpr = window.devicePixelRatio || 1;
+  for (const [id, L, R] of [["wide", P.WL, P.WR], ["zoom", P.ZL, P.ZR]]) {
+    const c = $(id), W = L + P.size + R, H = P.T + P.size + P.B;
+    c.style.width = W + "px"; c.style.height = H + "px"; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  }
+  const o = $("overlay"); o.style.left = P.ZL + "px"; o.style.top = P.T + "px"; o.style.width = P.size + "px"; o.style.height = P.size + "px";
+  $("below").style.width = (P.WL + P.WR + P.ZL + P.ZR + 2 * P.size + P.gap) + "px";
+  $("showWide").style.marginLeft = P.WL + "px"; $("showZoom").style.marginLeft = P.ZL + "px";
+  $("side").style.width = side ? side + "px" : "100%";
+  const mw = side || Math.min(420, vw - 40), m = $("map");
+  m.style.width = mw + "px"; m.style.height = Math.round(mw * 0.6) + "px"; m.width = Math.round(mw * dpr); m.height = Math.round(mw * 0.6 * dpr);
+}
+
+function note(text) { $("ovnote").innerHTML = text ? `<div class="note">${text}</div>` : ""; }
+let stepTimer = null;
+function showStatus(text, error) { $("status").textContent = text || ""; $("status").className = error ? "error" : ""; }
+function setStatus(text, error) { clearInterval(stepTimer); stepTimer = null; showStatus(text, error); }
+// A step in progress: its text with a running timer, so a slow service is visible as such
+function step(text) {
+  clearInterval(stepTimer); const t0 = performance.now();
+  const tick = () => showStatus(`${text} ${Math.floor((performance.now() - t0) / 1000)} s`);
+  tick(); stepTimer = setInterval(tick, 1000);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Showing an image
+// ---------------------------------------------------------------------------------------------------------------
+function show(i) {
+  const list = imgs(); if (!list.length) return;
+  S.i = ((i % list.length) + list.length) % list.length; S.idx[S.lv] = S.i; S.extra = false; S.extraWhy = "";
+  showRec(list[S.i]);
+}
+// Switch the level shown (exposures or mosaics), keeping each level's place in its list
+function switchLevel(lv) {
+  if (S.lv === lv) return;
+  S.idx[S.lv] = S.i; S.lv = lv; S.i = S.idx[lv] || 0; updateLevels();
+}
+// Back to the image the detector map was clicked on
+function goBack() {
+  const b = S.back; S.back = null;
+  switchLevel(b.lv); show(b.i);
+}
+async function showRec(rec) {
+  const token = ++S.token;
+  if (rec.level !== "L2" && rec.frame === undefined) {        // the detector frame a mosaic is turned to
+    rec.frame = await visitFrame(rec.level === "RGB" ? rec.members[0].visit : rec.visit);
+    if (token !== S.token) return;
+  }
+  if (S.img && S.img.rec.name !== rec.name) S.img.cancel();
+  let img = images.get(rec.name);
+  if (!img) { img = rec.level === "RGB" ? new Composite(rec) : new Img(rec); images.set(rec.name, img); }
+  // full-resolution pixels are kept for this image and the one before; older ones keep only their overview
+  S.recent = S.recent.filter((x) => x !== img); S.recent.push(img);
+  const keep = new Set(layersOf(img).map((l) => l.p));
+  while (S.recent.length > 2) { const old = S.recent.shift(); for (const l of layersOf(old)) if (!keep.has(l.p)) l.p.dropChunks(); }
+  // overviews (about 6 MB each) are kept for the last dozen images
+  for (const l of layersOf(img)) { S.recentLow = (S.recentLow || []).filter((x) => x !== l.p); S.recentLow.push(l.p); if (l.p.data && !l.p.lowres) l.p.lowres = makeLowres(l.p.n); }
+  while (S.recentLow.length > 12) { const old = S.recentLow.shift(); if (!keep.has(old)) { old.lowres = null; old.ovKey = null; old.ov = null; } }
+  S.rec = rec; S.lastAt[rec.level] = rec; S.img = img.activate(); img.setTarget(); placeView();
+  TASK = null; $("ovmain").innerHTML = ""; note(""); $("readout").textContent = ""; setStatus(rec.name);
+  updateInfo(); updateList(); drawAll(); drawMap();
+  img.loadExpo(); img.loadPreview();
+  if (!img.data) {
+    const task = newTask(rec.level === "L2" ? "reading the file header and data-quality flags…" : rec.level === "RGB" ? "reading the file headers…" : "reading the file header…", 0);
+    for (let tries = 0; ; tries++) {
+      try { await img.prepare(task); break; }
+      catch (e) {
+        if (token !== S.token) { endTask(task); return; }
+        if (e.canceled && tries < 2) continue;               // canceled by an earlier visit to this image: retry
+        endTask(task); showLoadError(img, e); return;
+      }
+    }
+    endTask(task);
+    if (token !== S.token) return;
+    updateInfo(); drawMap();                                // mosaics: members and depth from the header
+  }
+  await fetchVisible(false);
+  if (token === S.token && S.img === img) img.fill();        // the rest of the image, for the overview
+}
+
+// Zoom window in pixels of the current image
+function placeView() {
+  const img = S.img, p = pixOf(img.recipe, S.view.ra, S.view.dec), c = (img.n - 1) / 2;
+  const ok = p && Math.abs(p[0] - c) < 3 * img.n && Math.abs(p[1] - c) < 3 * img.n;
+  S.cx = ok ? p[0] : NaN; S.cy = ok ? p[1] : NaN;
+}
+// The zoom window: hp = half its width in pixels; x0..x1, y0..y1 = the box of image pixels it covers when turned
+function view() {
+  const hp = S.view.half / S.img.scale, Ri = S.img.Ri || I2;
+  const hx = hp * (Math.abs(Ri[0][0]) + Math.abs(Ri[0][1])), hy = hp * (Math.abs(Ri[1][0]) + Math.abs(Ri[1][1]));
+  return { x0: S.cx - hx, x1: S.cx + hx, y0: S.cy - hy, y1: S.cy + hy, hp };
+}
+function onImage() {
+  if (!S.img || !Number.isFinite(S.cx)) return false;
+  const v = view(), n = S.img.n;
+  return v.x1 >= -0.5 && v.x0 <= n - 0.5 && v.y1 >= -0.5 && v.y0 <= n - 0.5;
+}
+function setViewPixel(x, y) { S.cx = x; S.cy = y; [S.view.ra, S.view.dec] = S.img.recipe.pixToSky(x, y); }
+
+// Load the chunks that the zoom view needs, then draw. The color range is set again from the new view when the
+// color scale is automatic (the default; c fixes it), when asked, or when the image's units differ from the scale's
+async function fetchVisible(force, tries = 0) {
+  const img = S.img;
+  if (!img || !img.data) { drawAll(); return; }
+  const restretch = force || S.autoScale || S.scaleKey !== scaleKeyOf(img);
+  const token = S.token;
+  if (!onImage()) { if (restretch) stretch(); drawAll(); updateNote(); return; }
+  const v = view(), y0 = Math.max(0, Math.floor(v.y0) - 1), y1 = Math.min(img.n - 1, Math.ceil(v.y1) + 1);
+  const ls = layersOf(img), need = ls.map(({ p }) => ({ p, nd: p.data.missing(y0, y1), nq: p.dq ? p.dq.missing(y0, y1) : [] }));
+  if (need.every((x) => !x.nd.length && !x.nq.length)) { if (restretch) stretch(); drawAll(); updateNote(); return; }
+  const task = newTask("finding the pixels in the file…", 0); img.lastTask = task;
+  const t0 = performance.now(), b0 = bytesFetched;
+  try {
+    let total = 0;
+    for (const { p, nd } of need) {
+      const o = { signal: p.abort && p.abort.signal, task }, fresh = nd.filter((k) => !p.data.pending.has(k));
+      const spans = await Promise.all(fresh.map((k) => p.data.span(k, o)));
+      total += spans.reduce((t, sp) => t + (sp.mem ? 0 : sp.L + 4), 0);
+    }
+    setTask(task, ls.length > 1 ? `loading pixels (${ls.length} filters)…` : "loading pixels…", total);
+    await Promise.all(need.flatMap(({ p, nd, nq }) => {
+      const o = { signal: p.abort && p.abort.signal, task };
+      return [...nd.map((k) => p.data.chunk(k, o)), ...nq.map((k) => p.dq.chunk(k, o))];
+    }));
+    endTask(task);
+    if (token !== S.token || img !== S.img) return;
+    if (restretch) stretch();
+    setStatus(`${img.rec.name}: read ${((bytesFetched - b0) / 1e6).toFixed(1)} MB in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+    drawAll(); updateNote();
+  } catch (e) {
+    endTask(task);
+    if (token !== S.token || img !== S.img) return;
+    if (e.canceled) { if (tries < 2) return fetchVisible(force, tries + 1); return; }
+    if (img.lastTask !== task) return;                    // a newer load for this image reports for itself
+    showLoadError(img, e);
+  }
+}
+
+// A load that failed: say why in the zoom panel, with a button to try again
+function showLoadError(img, e) {
+  TASK = null;
+  const what = LEVELS[img.rec.level].noun;
+  const msg = e.missing ? (img.rec.level === "RGB" ? "One of the mosaics in this color image is not on STScI's public storage yet, although MAST lists it as public."
+    : `This ${what}'s file is not on STScI's public storage yet, although MAST lists it as public.`)
+    : `Could not load the pixels: ${esc(e.message)}.`;
+  if (e.missing) { img.missing = true; updateList(); }
+  $("ovmain").innerHTML = `<div class="box err">${msg}${e.missing ? "" : '<br><button id="retry" type="button">Try again</button>'}</div>`;
+  setStatus(`${img.rec.name}: ${e.message}`, true);
+  const b = $("retry");
+  if (b) b.onclick = () => { $("ovmain").innerHTML = ""; img.activate(); if (!img.data) showRec(img.rec); else fetchVisible(true); };
+}
+
+// Notes over the zoom panel when it shows nothing useful
+function updateNote() {
+  const img = S.img; if (!img || !img.data) { note(""); return; }
+  if (!onImage()) {
+    note(img.hasTarget ? "This position is not on this image. Press t to go back to the target."
+      : "This position is not on this image, and neither is the target." + (S.back ? " ← goes back." : ""));
+    return;
+  }
+  const v = view(); let loaded = 0, finite = 0;
+  const xa = Math.max(0, Math.round(v.x0)), xb = Math.min(img.n - 1, Math.round(v.x1)), ya = Math.max(0, Math.round(v.y0)), yb = Math.min(img.n - 1, Math.round(v.y1));
+  const st = Math.max(1, Math.floor(Math.sqrt(((xb - xa + 1) * (yb - ya + 1)) / 40000)));
+  for (const { p } of layersOf(img))
+    for (let y = ya; y <= yb; y += st) for (let x = xa; x <= xb; x += st) { const val = p.data.at(x, y); if (val !== undefined) { loaded++; if (Number.isFinite(val)) finite++; } }
+  note(loaded && !finite ? (img.rec.level === "L2" ? "No usable pixels here." : "No data here: none of the detector images in this mosaic covered this spot.") : "");
+}
+
+// Color range: 25th to 99.9th percentile of log10(value) over the positive, usable pixels in the zoom view (one range
+// per filter for a color image). Where the view has too few (no data there, or the view is off the image), the range
+// comes from the whole image as far as it has loaded (its overview bins, else its loaded pixels), and is marked
+// provisional so that it is set again as more of the image arrives.
+function rangeOf(vals) {
+  if (vals.length < 25) return null;
+  vals.sort((a, b) => a - b);
+  const pct = (q) => vals[Math.min(vals.length - 1, Math.floor(q / 100 * (vals.length - 1)))], lo = pct(25), hi = pct(99.9);
+  return [lo, hi > lo ? hi : lo + 1e-3];
+}
+function wholeImageRange(p) {
+  const lr = p.lowres;
+  if (lr && lr.done.size) {
+    const vals = [], N = lr.m * lr.m, st = Math.max(1, Math.floor(N / 250000));
+    for (let o = 0; o < N; o += st) if (lr.cnt[o]) { const v = lr.sum[o] / lr.cnt[o]; if (v > LOG_FLOOR) vals.push(Math.log10(v)); }
+    const r = rangeOf(vals); if (r) return r;
+  }
+  const d = p.data; if (!d || !d.chunks.size) return null;
+  const vals = [], per = d.chunkRaw / d.itemsize, st = Math.max(1, Math.floor(d.chunks.size * per / 250000));
+  for (const [k, arr] of d.chunks) {
+    const qa = p.dq ? p.dq.chunks.get(k) : null; if (p.dq && !qa) continue;
+    for (let j = 0; j < arr.length; j += st) { const v = arr[j]; if (v > LOG_FLOOR && !(qa && (qa[j] & 1))) vals.push(Math.log10(v)); }
+  }
+  return rangeOf(vals);
+}
+function stretch() {
+  const img = S.img; if (!img || !img.data) return;
+  const on = onImage(); let box = null;
+  if (on) {
+    const v = view(), xa = Math.max(0, Math.round(v.x0)), xb = Math.min(img.n - 1, Math.round(v.x1)), ya = Math.max(0, Math.round(v.y0)), yb = Math.min(img.n - 1, Math.round(v.y1));
+    box = { xa, xb, ya, yb, st: Math.max(1, Math.floor(Math.sqrt(((xb - xa + 1) * (yb - ya + 1)) / 250000))) };
+  }
+  let prov = false;
+  const ranges = layersOf(img).map(({ p }) => {
+    let r = null;
+    if (box) {
+      const vals = [], { xa, xb, ya, yb, st } = box;
+      for (let y = ya; y <= yb; y += st) for (let x = xa; x <= xb; x += st) {
+        const val = p.data.at(x, y), q = p.dq ? p.dq.at(x, y) : 0;
+        if (val > LOG_FLOOR && !(q & 1)) vals.push(Math.log10(val));
+      }
+      r = rangeOf(vals);
+    }
+    if (!r) { prov = true; r = wholeImageRange(p); }
+    return r;
+  });
+  if (img instanceof Composite) {
+    S.crange = ranges.map((r, i) => r || S.crange[i] || [0, 1]);
+    if (ranges.some((r) => r)) S.scaleKey = scaleKeyOf(img);
+  } else if (ranges[0]) { [S.vmin, S.vmax] = ranges[0]; S.scaleKey = scaleKeyOf(img); }
+  S.rangeProvisional = prov;
+}
+const rangeSig = () => S.img instanceof Composite ? JSON.stringify(S.crange) : `${S.vmin},${S.vmax}`;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Drawing
+// ---------------------------------------------------------------------------------------------------------------
+function niceTicks(a, b, target) {
+  const span = Math.abs(b - a), raw = span / target, mag = 10 ** Math.floor(Math.log10(raw));
+  const stp = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw) || 10 * mag;
+  const out = []; for (let t = Math.ceil(Math.min(a, b) / stp) * stp; t <= Math.max(a, b) + 1e-9; t += stp) out.push(+t.toFixed(10));
+  return out;
+}
+function ctxFor(id) {
+  const c = $(id), ctx = c.getContext("2d"), dpr = c.width / parseFloat(c.style.width);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, c.width / dpr, c.height / dpr);
+  return ctx;
+}
+// Axes: arcsec from the target (or the image center if the target is not on it). a0, a1: values at the panel's left
+// and right edges; b0, b1: at its bottom and top; xl, yl: axis labels
+function axes(ctx, L, ax0, ax1, ay0, ay1, xl, yl) {
+  const T = P.T, size = P.size;
+  ctx.strokeStyle = "#222"; ctx.lineWidth = 1; ctx.strokeRect(L + 0.5, T + 0.5, size - 1, size - 1);
+  if (!S.img || !Number.isFinite(ax0)) return;
+  ctx.fillStyle = "#222"; ctx.font = "12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const t of niceTicks(ax0, ax1, 5)) {
+    const x = L + (t - ax0) / (ax1 - ax0) * size;
+    ctx.beginPath(); ctx.moveTo(x, T + size); ctx.lineTo(x, T + size + 5); ctx.stroke(); ctx.fillText(String(t), x, T + size + 8);
+  }
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const t of niceTicks(ay0, ay1, 5)) {
+    const y = T + size - (t - ay0) / (ay1 - ay0) * size;
+    ctx.beginPath(); ctx.moveTo(L - 5, y); ctx.lineTo(L, y); ctx.stroke(); ctx.fillText(String(t), L - 8, y);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.font = "13px sans-serif";
+  ctx.fillText(xl, L + size / 2, T + size + 39);
+  ctx.save(); ctx.translate(14, T + size / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(yl, 0, 0); ctx.restore();
+}
+// Axis values for a panel whose edges are at display offsets uL, uR, vB, vT (pixels) from the target: north up, the
+// axes are ΔRA (east to the left) and ΔDec; in the detector frame, Δx and Δy along the detector's axes
+function axisFrame(uL, uR, vB, vT) {
+  const s = S.img.scale, lab = S.img.hasTarget ? "" : " from image center";
+  return S.northUp ? [-uL * s, -uR * s, vB * s, vT * s, `ΔRA${lab} (arcsec)`, `ΔDec${lab} (arcsec)`]
+                   : [uL * s, uR * s, vB * s, vT * s, `Δx${lab} (arcsec)`, `Δy${lab} (arcsec)`];
+}
+
+// North and east arrows, in the corner away from where they point; outlined so that they show on any background
+function drawCompass(ctx, L, T, size, n_, e_) {
+  const len = 0.12 * size, ccx = L + size / 2 + (n_[0] + e_[0] > 0 ? -0.36 : 0.36) * size, ccy = T + size / 2 - (n_[1] + e_[1] > 0 ? -0.36 : 0.36) * size;
+  ctx.save(); ctx.font = "600 13px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  for (const pass of [0, 1]) {
+    ctx.strokeStyle = ctx.fillStyle = pass ? "#fff" : "rgba(0,0,0,0.7)";
+    for (const [vec, letter] of [[n_, "N"], [e_, "E"]]) {
+      const ex = ccx + vec[0] * len, ey = ccy - vec[1] * len, ang = Math.atan2(ey - ccy, ex - ccx);
+      ctx.lineWidth = pass ? 1.6 : 4.2;
+      ctx.beginPath(); ctx.moveTo(ccx, ccy); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - 8 * Math.cos(ang - 0.4), ey - 8 * Math.sin(ang - 0.4));
+      ctx.lineTo(ex - 8 * Math.cos(ang + 0.4), ey - 8 * Math.sin(ang + 0.4)); ctx.closePath(); ctx.fill(); if (!pass) ctx.stroke();
+      const lx = ccx + vec[0] * len * 1.38, ly = ccy - vec[1] * len * 1.38;
+      if (pass) ctx.fillText(letter, lx, ly); else { ctx.lineWidth = 3.5; ctx.strokeText(letter, lx, ly); }
+    }
+  }
+  ctx.restore();
+}
+
+// Pixel colors. One layer: magma on log10(value) between vmin and vmax. Color image: each filter's stretched value
+// in its own hue, added up and normalized per channel by the hues present
+function setMagma(d, q, lv, lo, hi) {
+  const k = 3 * Math.max(0, Math.min(255, Math.floor((lv - lo) / (hi - lo) * 256)));
+  d[q] = LUT[k]; d[q + 1] = LUT[k + 1]; d[q + 2] = LUT[k + 2]; d[q + 3] = 255;
+}
+const NODATA = 150;                                       // gray for "no data here" (or flagged), in both panels
+function mixColor(d, q, ls, val, ranges) {               // val(li): number, NaN (no data) or undefined (not loaded)
+  let r = 0, g = 0, b = 0, wr = 0, wg = 0, wb = 0, loaded = false, any = false;
+  for (let li = 0; li < ls.length; li++) {
+    const v = val(li); if (v === undefined) continue;
+    loaded = true; if (!(v - v === 0)) continue;
+    any = true;
+    const rg = (ranges || S.crange)[li] || [0, 1], s = Math.max(0, Math.min(1, (Math.log10(Math.max(v, LOG_FLOOR)) - rg[0]) / (rg[1] - rg[0]))), t = ls[li].tint;
+    r += s * t[0]; g += s * t[1]; b += s * t[2]; wr += t[0]; wg += t[1]; wb += t[2];
+  }
+  if (!loaded) return 0;
+  if (!any) { d[q] = d[q + 1] = d[q + 2] = NODATA; d[q + 3] = 255; return 1; }
+  d[q] = Math.round(255 * (wr ? r / wr : 0)); d[q + 1] = Math.round(255 * (wg ? g / wg : 0)); d[q + 2] = Math.round(255 * (wb ? b / wb : 0)); d[q + 3] = 255;
+  return 2;
+}
+const rgbCss = (t) => `rgb(${t.map((v) => Math.round(v * 255)).join(",")})`;
+
+// Left panel's color ranges, one per layer: from the whole image as far as it has loaded (default), or the zoom
+// panel's (m)
+function wideRanges(img) {
+  const ls = layersOf(img), zoomR = (i) => (ls.length > 1 ? S.crange[i] || [0, 1] : [S.vmin, S.vmax]);
+  if (S.wideMatch) return ls.map((_, i) => zoomR(i));
+  const key = ls.map((l) => `${l.p.lowres ? l.p.lowres.version : -1}:${l.p.data ? l.p.data.chunks.size : 0}`).join(",");
+  if (img.wrKey !== key) { img.wrKey = key; img.wr = ls.map((l) => wholeImageRange(l.p)); }
+  return img.wr.map((r, i) => r || zoomR(i));
+}
+// The overview: bins of the pixels that have loaded, on the left panel's color scale (transparent where not loaded)
+function overviewCanvas(img) {
+  const ls = layersOf(img), lrs = ls.map((l) => l.p.lowres);
+  if (lrs.some((lr) => !lr) || lrs.every((lr) => !lr.done.size)) return null;
+  const comp = ls.length > 1, rg = wideRanges(img);
+  const key = lrs.map((lr) => lr.version).join(",") + "|" + JSON.stringify(rg);
+  if (img.ovKey === key) return img.ov;
+  const { m, f } = lrs[0], c = new OffscreenCanvas(m, m), x = c.getContext("2d"), id = x.createImageData(m, m), d = id.data;
+  for (let by = 0; by < m; by++) {
+    const crow = (m - 1 - by) * m;
+    for (let bx = 0; bx < m; bx++) {
+      const o = by * m + bx, q = 4 * (crow + bx);
+      if (comp) { mixColor(d, q, ls, (li) => { const lr = lrs[li]; return lr.cnt[o] ? lr.sum[o] / lr.cnt[o] : lr.seen[o] ? NaN : undefined; }, rg); continue; }
+      const lr = lrs[0];
+      if (lr.cnt[o]) setMagma(d, q, Math.log10(Math.max(lr.sum[o] / lr.cnt[o], LOG_FLOOR)), rg[0][0], rg[0][1]);
+      else if (lr.seen[o]) { d[q] = d[q + 1] = d[q + 2] = NODATA; d[q + 3] = 255; }
+    }
+  }
+  x.putImageData(id, 0, 0);
+  img.ovKey = key; img.ov = { canvas: c, m, f };
+  return img.ov;
+}
+// Until the pixels have loaded: STScI's preview in gray (a color image: the mean of its filters' previews)
+function placeholder(img) {
+  if (!(img instanceof Composite)) return img.preview;
+  if (img.ph) return img.ph;
+  const gs = img.parts.map((p) => p.previewGray);
+  if (gs.some((g) => !g) || gs.some((g) => g.W !== gs[0].W || g.H !== gs[0].H)) return null;
+  const { W, H } = gs[0], c = new OffscreenCanvas(W, H), x = c.getContext("2d"), id = x.createImageData(W, H), d = id.data;
+  for (let i = 0; i < W * H; i++) {
+    let s = 0, k = 0;
+    for (const gg of gs) if (!gg.blank[i]) { s += gg.gray[i]; k++; }
+    const q = 4 * i; d[q] = d[q + 1] = d[q + 2] = k ? Math.round(s / k) : 222; d[q + 3] = 255;
+  }
+  x.putImageData(id, 0, 0);
+  return (img.ph = c);
+}
+let wideTimer = null;
+function scheduleWide() {
+  if (wideTimer) return;
+  wideTimer = setTimeout(() => {
+    wideTimer = null;
+    if (S.rangeProvisional && S.img && S.img.data && (S.autoScale || S.scaleKey !== scaleKeyOf(S.img))) {
+      const before = rangeSig(); stretch();
+      if (rangeSig() !== before) { drawAll(); return; }
+    }
+    drawWide();
+  }, 200);
+}
+
+// Left panel: the whole image, from its own pixels where they have loaded (STScI's preview, in gray, elsewhere until
+// then), on a color scale set from the whole image (m: the zoom panel's); the zoom box, the target, north/east arrows
+function wideGeom(img) {
+  const R = img.R || I2, n = img.n, c = (n - 1) / 2;
+  const H = (n / 2) * Math.max(Math.abs(R[0][0]) + Math.abs(R[0][1]), Math.abs(R[1][0]) + Math.abs(R[1][1]));
+  return { R, c, H, pxw: P.size / (2 * H), Cx: P.WL + P.size / 2, Cy: P.T + P.size / 2 };
+}
+function drawWide() {
+  const ctx = ctxFor("wide"), L = P.WL, T = P.T, size = P.size, img = S.img;
+  ctx.fillStyle = "#fff"; ctx.fillRect(L, T, size, size);
+  if (!img) { axes(ctx, L, NaN); return; }
+  const g = wideGeom(img), { R, c, pxw, Cx, Cy } = g;
+  // draw a canvas whose pixel (X, Y) covers image pixels x = xa + sx X, y = yb - sy Y (its row 0 at the top)
+  const put = (cv, xa, yb, sx, sy) => {
+    ctx.save(); ctx.imageSmoothingEnabled = true;
+    ctx.transform(pxw * sx * R[0][0], -pxw * sx * R[1][0], -pxw * sy * R[0][1], pxw * sy * R[1][1],
+                  Cx + pxw * (R[0][0] * (xa - c) + R[0][1] * (yb - c)), Cy - pxw * (R[1][0] * (xa - c) + R[1][1] * (yb - c)));
+    ctx.drawImage(cv, 0, 0); ctx.restore();
+  };
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, size, size); ctx.clip();
+  const ph = placeholder(img), ov = overviewCanvas(img);
+  if (ph) put(ph, -0.5, img.n - 0.5, img.n / ph.width, img.n / ph.height);
+  else if (!ov) {
+    const failed = layersOf(img).some((l) => l.p.previewState === "failed");
+    ctx.fillStyle = "#eee"; ctx.fillRect(L, T, size, size); ctx.fillStyle = "#777"; ctx.font = "13px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(failed ? "no preview image" : "loading the preview…", L + size / 2, T + size / 2);
+  }
+  if (ov) put(ov.canvas, -0.5, ov.m * ov.f - 0.5, ov.f, ov.f);
+  if (S.show.wide.box && Number.isFinite(S.cx)) {             // the zoom window (a square in the display frame)
+    const [uc, vc] = toDisp(img, S.cx - c, S.cy - c), w = Math.max(3, 2 * (S.view.half / img.scale) * pxw);
+    ctx.strokeStyle = ZOOMCOL; ctx.lineWidth = 1.8; ctx.strokeRect(Cx + uc * pxw - w / 2, Cy - vc * pxw - w / 2, w, w);
+  }
+  if (S.show.wide.target && img.hasTarget) {
+    const [ut, vt] = toDisp(img, img.tx - c, img.ty - c);
+    ctx.strokeStyle = "cyan"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(Cx + ut * pxw, Cy - vt * pxw, 6, 0, 2 * Math.PI); ctx.stroke();
+  }
+  const frac = img.data ? img.overviewFrac : 1;
+  if (frac < 1) {                                            // how much of the image's own pixels has loaded
+    ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(L, T + size - 20, size, 20);
+    ctx.fillStyle = "#5fd0de"; ctx.fillRect(L, T + size - 3, size * frac, 3);
+    ctx.fillStyle = "#fff"; ctx.font = "11.5px sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    const pct = Math.round(100 * frac), what = img instanceof Composite ? "the mosaics' pixels" : "this image's pixels";
+    const txt = [`Gray: STScI's quick-look preview · color: ${what}, ${pct}% loaded`, `color: pixels ${pct}% loaded · gray: STScI preview`, `${pct}% of the pixels loaded`]
+      .find((s) => ctx.measureText(s).width <= size - 12) || `${pct}%`;
+    ctx.fillText(txt, L + 6, T + size - 11);
+  }
+  ctx.restore();
+  if (S.show.wide.arrows) drawCompass(ctx, L, T, size, toDisp(img, ...img.north), toDisp(img, ...img.east));
+  const [ur, vr] = toDisp(img, c - img.refx, c - img.refy);
+  axes(ctx, L, ...axisFrame(ur - g.H, ur + g.H, vr - g.H, vr + g.H));
+  if (ov && !(img instanceof Composite)) {                   // the left panel's own color bar
+    const rg = wideRanges(img)[0];
+    colorbar(ctx, L + size + 8, rg[0], rg[1], `log ${img.unit}${S.wideMatch ? " (as zoom)" : ""}`);
+  }
+}
+
+// Pixels of one layer in [ix0, ix1] x [iy0, iy1], averaged in blocks of f x f on a grid fixed to the image (so panning
+// does not shimmer); output row 0 = top block. state: 0 not loaded, 1 value, 2 no data (NaN, or DO_NOT_USE with useDq)
+function readBlock(p, bx0, bx1, by0, by1, f, ix0, ix1, iy0, iy1, useDq) {
+  const d = p.data, q = useDq ? p.dq : null, nx = d.nx, per = d.chunkRaw / d.itemsize;
+  const w2 = bx1 - bx0 + 1, h2 = by1 - by0 + 1, N = w2 * h2;
+  const sum = new Float64Array(N), cnt = new Uint32Array(N), seen = new Uint32Array(N);
+  let ck = -1, carr = null, qk = -1, qarr = null;
+  for (let y = iy0; y <= iy1; y++) {
+    const orow = (by1 - ((y / f) | 0)) * w2 - bx0, base = y * nx;
+    for (let x = ix0; x <= ix1; x++) {
+      const i = base + x, k = (i / per) | 0;
+      if (k !== ck) { ck = k; carr = d.chunks.get(k) || null; }
+      if (!carr) continue;
+      const o = orow + ((x / f) | 0), j = i - k * per, v = carr[j];
+      seen[o]++;
+      if (!(v - v === 0)) continue;
+      if (q) { if (k !== qk) { qk = k; qarr = q.chunks.get(k) || null; } if (qarr && (qarr[j] & 1)) continue; }
+      sum[o] += v; cnt[o]++;
+    }
+  }
+  const mean = new Float32Array(N), state = new Uint8Array(N);
+  for (let o = 0; o < N; o++) { if (cnt[o]) { mean[o] = sum[o] / cnt[o]; state[o] = 1; } else if (seen[o]) state[o] = 2; }
+  return { mean, state };
+}
+
+// Middle panel: the pixels at the zoom position; when more pixels are in view than the screen has, they are averaged
+function drawZoom() {
+  const ctx = ctxFor("zoom"), L = P.ZL, T = P.T, size = P.size, img = S.img;
+  ctx.fillStyle = "#fff"; ctx.fillRect(L, T, size, size);
+  if (!img || !Number.isFinite(S.cx)) { axes(ctx, L, NaN); if (img) scaleKey(ctx, img); return; }
+  const v = view(), px = size / (2 * v.hp), Cx = L + size / 2, Cy = T + size / 2, R = img.R || I2;
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, size, size); ctx.clip();
+  const ix0 = Math.max(0, Math.floor(v.x0 + 0.5)), ix1 = Math.min(img.n - 1, Math.ceil(v.x1 - 0.5));
+  const iy0 = Math.max(0, Math.floor(v.y0 + 0.5)), iy1 = Math.min(img.n - 1, Math.ceil(v.y1 - 0.5));
+  if (img.data && ix1 >= ix0 && iy1 >= iy0) {
+    const dev = size * (window.devicePixelRatio || 1), f = Math.max(1, Math.ceil(2 * v.hp / dev - 1e-6));
+    const bx0 = Math.floor(ix0 / f), bx1 = Math.floor(ix1 / f), by0 = Math.floor(iy0 / f), by1 = Math.floor(iy1 / f), w2 = bx1 - bx0 + 1, h2 = by1 - by0 + 1;
+    const ls = layersOf(img), blocks = ls.map((l) => readBlock(l.p, bx0, bx1, by0, by1, f, ix0, ix1, iy0, iy1, S.gray && !!l.p.dq));
+    const off = new OffscreenCanvas(w2, h2), octx = off.getContext("2d"), id = octx.createImageData(w2, h2), d = id.data;
+    for (let o = 0; o < w2 * h2; o++) {
+      const q = 4 * o;
+      if (ls.length === 1) {
+        const st = blocks[0].state[o];
+        if (st === 1) setMagma(d, q, Math.log10(Math.max(blocks[0].mean[o], LOG_FLOOR)), S.vmin, S.vmax);
+        else { d[q] = d[q + 1] = d[q + 2] = st === 2 ? NODATA : 40; d[q + 3] = 255; }
+      } else if (!mixColor(d, q, ls, (li) => { const b = blocks[li], st = b.state[o]; return st === 1 ? b.mean[o] : st === 2 ? NaN : undefined; })) {
+        d[q] = d[q + 1] = d[q + 2] = 40; d[q + 3] = 255;
+      }
+    }
+    octx.putImageData(id, 0, 0);
+    const xa = bx0 * f - 0.5 - S.cx, yb = (by1 + 1) * f - 0.5 - S.cy;   // block canvas (X, Y) -> screen, turned by R
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    ctx.transform(px * f * R[0][0], -px * f * R[1][0], -px * f * R[0][1], px * f * R[1][1],
+                  Cx + px * (R[0][0] * xa + R[0][1] * yb), Cy - px * (R[1][0] * xa + R[1][1] * yb));
+    ctx.drawImage(off, 0, 0); ctx.restore();
+  }
+  if (S.show.zoom.target && img.hasTarget) {                  // target crosshairs (cyan)
+    const [ut, vt] = toDisp(img, img.tx - S.cx, img.ty - S.cy), cx = Cx + ut * px, cy = Cy - vt * px, gap = 0.04 * size, tick = 0.08 * size;
+    ctx.strokeStyle = "cyan"; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (const [sx, sy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(cx + sx * gap, cy - sy * gap); ctx.lineTo(cx + sx * (gap + tick), cy - sy * (gap + tick)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+  if (S.show.zoom.arrows) drawCompass(ctx, L, T, size, toDisp(img, ...img.north), toDisp(img, ...img.east));
+  const [uc, vc] = toDisp(img, S.cx - img.refx, S.cy - img.refy);
+  axes(ctx, L, ...axisFrame(uc - v.hp, uc + v.hp, vc - v.hp, vc + v.hp));
+  scaleKey(ctx, img);
+}
+
+// Beside the zoom panel: the color bar, or for a color image the filters and their hues (reddest at the top)
+function scaleKey(ctx, img) {
+  if (!(img instanceof Composite)) { colorbar(ctx, P.ZL + P.size + 8, S.vmin, S.vmax, `log ${img.unit}${S.autoScale ? "" : " (fixed)"}`); return; }
+  const x = P.ZL + P.size + 8, ls = layersOf(img);
+  ctx.font = "12px sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineWidth = 1;
+  ls.slice().reverse().forEach((l, i) => {
+    const yy = P.T + 8 + i * 20;
+    ctx.fillStyle = rgbCss(l.tint); ctx.fillRect(x, yy - 6, 12, 12); ctx.strokeStyle = "#222"; ctx.strokeRect(x + 0.5, yy - 5.5, 11, 11);
+    ctx.fillStyle = "#222"; ctx.fillText(l.filt, x + 17, yy);
+  });
+  if (!S.autoScale) ctx.fillText("fixed", x, P.T + 8 + ls.length * 20 + 4);
+}
+
+// Color bar beside a panel, the panel's full height: log10 of the value from lo to hi, whole-number ticks where the
+// range spans at least two
+function colorbar(ctx, x, lo, hi, label) {
+  const w = 12, h = P.size, y = P.T;
+  for (let i = 0; i < h; i++) { const k = 3 * Math.min(255, Math.floor((1 - i / h) * 256)); ctx.fillStyle = `rgb(${LUT[k]},${LUT[k + 1]},${LUT[k + 2]})`; ctx.fillRect(x, y + i, w, 1.5); }
+  ctx.strokeStyle = "#222"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  const ints = [];
+  for (let t = Math.ceil(lo); t <= Math.floor(hi); t++) ints.push(t);
+  const ticks = ints.length >= 2 ? ints : niceTicks(lo, hi, 4);
+  ctx.fillStyle = "#222"; ctx.font = "12px sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  let tw = 0;
+  for (const t of ticks) {
+    const yy = y + h - (t - lo) / (hi - lo) * h, s = Number.isInteger(t) ? String(t) : t.toFixed(2);
+    ctx.beginPath(); ctx.moveTo(x + w, yy); ctx.lineTo(x + w + 4, yy); ctx.stroke();
+    ctx.fillText(s, x + w + 6, yy); tw = Math.max(tw, ctx.measureText(s).width);
+  }
+  ctx.save(); ctx.translate(x + w + 6 + tw + 12, y + h / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = "center"; ctx.font = "13px sans-serif";
+  ctx.fillText(label, 0, 0); ctx.restore();
+}
+function drawAll() { drawWide(); drawZoom(); }
+
+// Detector map (right column), in the current image's orientation. L2: this exposure's 18 detectors; click one to
+// open it. L3: every detector of the visit's exposures, colored by exposure, those that went into this mosaic
+// filled; click one to open that detector image. A click on an exposure's key brings that exposure to the front.
+function inPoly(p, x, y) {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+    if ((p[i][1] > y) !== (p[j][1] > y) && x < p[i][0] + (y - p[i][1]) * (p[j][0] - p[i][0]) / (p[j][1] - p[i][1])) c = !c;
+  return c;
+}
+function mapGeom() {
+  const img = S.img, comp = img instanceof Composite; if (!img || (!comp && !img.expo)) return null;
+  const c = (img.n - 1) / 2, c0 = img.recipe.pixToSky(c, c), b = basis(c0[0], c0[1]);
+  const p1 = project(unit(...img.recipe.pixToSky(c + 100, c)), b), p2 = project(unit(...img.recipe.pixToSky(c, c + 100)), b);
+  const a = p1[0] / 100, bb = p2[0] / 100, cc = p1[1] / 100, d = p2[1] / 100, det = a * d - bb * cc;
+  const toPix0 = (ra, dec) => { const [x, y] = project(unit(ra, dec), b); return [(d * x - bb * y) / det, (-cc * x + a * y) / det]; };
+  const toSky0 = (px, py) => lonlat(deproject(a * px + bb * py, cc * px + d * py, b));
+  const toPix = (ra, dec) => toDisp(img, ...toPix0(ra, dec)), toSky = (u, v) => toSky0(...fromDisp(img, u, v));   // display frame
+  const poly = (cs) => Array.from({ length: cs.length / 2 }, (_, k) => toPix(cs[2 * k], cs[2 * k + 1]));
+  const shapes = [];
+  if (comp) {
+    const e = img.n / 2, cell = { id: img.rec.where, kind: "cell", pts: [[-e, -e], [e, -e], [e, e], [-e, e]].map((q) => toDisp(img, ...q)) };
+    return { toPix, toSky, shapes: [cell], fit: [cell], expos: [], front: null };
+  }
+  if (img.rec.level === "L2") {
+    const ex = img.rec.name.slice(0, 25);
+    for (const [det_, cs] of Object.entries(img.expo)) shapes.push({ id: det_, expo: ex, ei: 0, kind: "det", member: true, pts: poly(cs) });
+    return { toPix, toSky, shapes, fit: shapes, expos: [ex], front: ex };
+  }
+  const e = img.n / 2, cell = { id: img.rec.where, kind: "cell", pts: [[-e, -e], [e, -e], [e, e], [-e, e]].map((q) => toDisp(img, ...q)) };
+  const expos = Object.keys(img.expo).sort(), filt = img.rec.filt.toLowerCase();
+  const mem = img.info && img.info.members ? new Set(img.info.members) : null;
+  const grid = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) grid.push(toDisp(img, -e + (i + 0.5) * img.n / 9, -e + (j + 0.5) * img.n / 9));
+  expos.forEach((ex, ei) => {
+    for (const [det_, cs] of Object.entries(img.expo[ex])) {
+      const pts = poly(cs), member = mem ? mem.has(`${ex}_${det_.toLowerCase()}_${filt}`) : grid.some((q) => inPoly(pts, q[0], q[1]));
+      shapes.push({ id: det_, expo: ex, ei, kind: "det", member, pts });
+    }
+  });
+  const front = expos.includes(S.front) ? S.front : expos[0];
+  shapes.sort((p, q) => (p.member - q.member) || ((p.expo === front) - (q.expo === front)));   // drawn in order: front on top
+  shapes.push(cell);
+  const fit = [cell, ...shapes.filter((s) => s.member)];
+  return { toPix, toSky, shapes, fit, expos, front };
+}
+function drawMap() {
+  const cv = $("map"), ctx = ctxFor("map"), W = parseFloat(cv.style.width), H = parseFloat(cv.style.height), img = S.img;
+  const hint = $("maphint");
+  S.map = null;
+  if (!img) { hint.textContent = ""; return; }
+  const g = mapGeom();
+  if (!g) { if (!hint.dataset.msg) hint.textContent = img.expo === null ? "No detector map for this image." : ""; return; }
+  const pts = g.fit.flatMap((s) => s.pts), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const pad = 10, mx = (Math.max(...xs) + Math.min(...xs)) / 2, my = (Math.max(...ys) + Math.min(...ys)) / 2;
+  const k = Math.min((W - 2 * pad) / (Math.max(...xs) - Math.min(...xs)), (H - 2 * pad) / (Math.max(...ys) - Math.min(...ys)));
+  const M = (q) => [W / 2 + (q[0] - mx) * k, H / 2 - (q[1] - my) * k];
+  S.map = { g, k, mx, my, W, H, M };
+  const l3 = img.rec.level === "L3", cur = l3 ? null : img.rec.where, fs = Math.max(9, Math.round(H / 16));
+  const path = (s) => { ctx.beginPath(); s.pts.forEach((q, j) => { const [x, y] = M(q); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); };
+  const labels = [];
+  for (const s of g.shapes) {
+    path(s);
+    if (s.kind === "cell") { ctx.strokeStyle = "#007c8c"; ctx.lineWidth = 2.4; ctx.stroke(); continue; }
+    const hov = S.hover && s.id === S.hover.id && s.expo === S.hover.expo;
+    if (l3) {
+      const col = EXPCOL[s.ei % EXPCOL.length];
+      if (s.member) { ctx.globalAlpha = hov ? 0.5 : 0.24; ctx.fillStyle = col; ctx.fill(); }
+      ctx.globalAlpha = s.member ? 0.95 : 0.3; ctx.strokeStyle = col; ctx.lineWidth = hov ? 2.4 : s.member ? 1.1 : 0.8; ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else {
+      const on = s.id === cur;
+      ctx.fillStyle = on ? "rgba(0,190,210,0.55)" : hov ? "rgba(15,124,140,0.22)" : "rgba(120,120,130,0.18)";
+      ctx.fill(); ctx.strokeStyle = on ? "#007c8c" : hov ? "#0f7c8c" : "#999"; ctx.lineWidth = on || hov ? 1.5 : 1; ctx.stroke();
+    }
+    if (s.member) {
+      const cxp = s.pts.reduce((t, q) => t + q[0], 0) / s.pts.length, cyp = s.pts.reduce((t, q) => t + q[1], 0) / s.pts.length, [lx, ly] = M([cxp, cyp]);
+      const dy = l3 ? (s.ei - (g.expos.length - 1) / 2) * (fs + 2) : 0;
+      labels.push([s.id.replace("WFI", ""), lx, ly + dy, l3 ? EXPTXT[s.ei % EXPTXT.length] : "#333"]);
+    }
+  }
+  ctx.font = `${fs}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const [t, x, y, col] of labels) {                    // detector numbers, on a pale backing where they sit on lines
+    const w = ctx.measureText(t).width + 4;
+    if (l3) { ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.fillRect(x - w / 2, y - fs / 2 - 1, w, fs + 2); }
+    ctx.fillStyle = col; ctx.fillText(t, x, y);
+  }
+  const [tx, ty] = M(g.toPix(S.target.ra, S.target.dec));   // target
+  ctx.fillStyle = "cyan"; ctx.strokeStyle = "#000"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(tx, ty, 3.5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  {                                                          // zoom position
+    const [zx, zy] = M(g.toPix(S.view.ra, S.view.dec)), r = Math.max(5.5, S.view.half / img.scale * k);
+    ctx.strokeStyle = ZOOMCOL; ctx.lineWidth = 1.8; ctx.strokeRect(zx - r, zy - r, 2 * r, 2 * r);
+  }
+  if (hint.dataset.msg) return;
+  if (img instanceof Composite) {
+    hint.innerHTML = layersOf(img).map((l) => `<span class="keycell"><i style="border-color:${rgbCss(l.tint)};background:${rgbCss(l.tint)}"></i>${l.filt}</span>`).join(" ") +
+      ` <span class="keycell"><i></i>skycell</span><br>Click in the skycell to move the zoom there.`;
+    return;
+  }
+  if (!l3) {
+    hint.innerHTML = `Click a detector to open it &nbsp;<span style="color:#00a9b8">●</span> target &nbsp;<span style="color:${ZOOMCOL}">□</span> zoom`;
+    return;
+  }
+  if (g.expos.length > 6) {                                  // many exposures: no per-exposure key
+    hint.innerHTML = `${g.expos.length} exposures in this visit (colors repeat) <span class="keycell"><i></i>this mosaic</span><br>` +
+      "Filled: the detectors that went into this mosaic. Click a detector to open it.";
+    return;
+  }
+  const keys = g.expos.map((ex, ei) => `<span class="key${ex === g.front ? " on" : ""}" data-expo="${ex}" title="${ex}: bring to the front">` +
+    `<i style="background:${EXPCOL[ei % EXPCOL.length]}"></i>exposure ${ei + 1}</span>`).join("");
+  hint.innerHTML = `${keys}<span class="keycell"><i></i>this mosaic</span><br>Click a detector to open it; click a key to bring that exposure forward.`;
+}
+// Which map shape is under the cursor (topmost first; the mosaic's skycell last), and where that is in pixel offsets
+function mapHit(ev) {
+  if (!S.map) return null;
+  const r = $("map").getBoundingClientRect(), sx = ev.clientX - r.left, sy = ev.clientY - r.top, m = S.map;
+  const px = (sx - m.W / 2) / m.k + m.mx, py = -(sy - m.H / 2) / m.k + m.my;
+  const order = m.g.shapes.filter((s) => s.kind !== "cell").reverse().concat(m.g.shapes.filter((s) => s.kind === "cell"));
+  for (const s of order) if (inPoly(s.pts, px, py)) return { id: s.id, expo: s.expo, kind: s.kind, px, py };
+  return null;
+}
+function mapMessage(text) { const h = $("maphint"); h.dataset.msg = text ? "1" : ""; h.textContent = text || ""; if (!text) drawMap(); }
+// Open a detector image clicked on the map, with the zoom at the spot clicked; ← comes back here
+async function jumpTo(expo, det, ra, dec) {
+  const filt = S.img.rec.filt.toLowerCase(), name = `${expo}_${det.toLowerCase()}_${filt}`, before = { ...S.view };
+  const back = S.extra && S.back ? S.back : { lv: S.lv, i: S.i };
+  S.view.ra = ra; S.view.dec = dec;
+  const k = S.sets.L2.images.findIndex((o) => o.name === name);
+  if (k >= 0) { mapMessage(""); switchLevel("L2"); show(k); S.back = back; return; }
+  mapMessage(`Looking up ${det}…`);
+  try {
+    const key = tileKey(MAN2, ra, dec), rows = key ? (await tileData("tiles", key)) || [] : [];
+    const row = rows.find((r) => r[0] === name);
+    if (!row) { S.view = before; mapMessage(`${det}: not in the index (no level-2 file for it yet).`); return; }
+    if (row[3] === "PENDING") { S.view = before; mapMessage(`${det}: listed in MAST, but its file is not on STScI's public storage yet.`); return; }
+    await loadModels();
+    mapMessage(""); switchLevel("L2"); S.extra = true; S.extraWhy = "map"; S.back = back;
+    showRec({ ...l2rec(row), recipe: new Recipe(MODELS[row[3]], row) });
+  } catch (e) { S.view = before; mapMessage(`${det}: ${e.message}`); }
+}
+
+function updateInfo() {
+  const rec = S.rec, img = S.img;
+  if (!rec) { $("info").innerHTML = ""; $("imgpos").textContent = ""; return; }
+  $("imgpos").textContent = "· " + (!S.extra ? `${S.i + 1} of ${imgs().length}`
+    : S.extraWhy === "view" ? "at the zoom position (not one of the target's)" : "opened from the detector map");
+  let body = `<b>${LEVELS[rec.level].one}</b> &nbsp;<b>${rec.where}</b>${rec.level === "RGB" ? "" : ` &nbsp;${rec.filt}`}<br>`;
+  if (rec.level === "L2") {
+    body += `${rec.start.replace("T", " ")} UTC &nbsp;${rec.exptime.toFixed(1)} s`;
+    body += `<br>visit ${rec.name.slice(6, 20)} · exposure ${parseInt(rec.name.slice(21, 25), 10)}`;
+  } else if (rec.level === "RGB") {
+    body += layersOf(img).map((l) => `<span class="sw" style="background:${rgbCss(l.tint)}"></span>${l.filt}`).join(" &nbsp;");
+    const days = [...new Set(rec.members.map((m) => m.start.slice(0, 10)))].sort(), nv = new Set(rec.members.map((m) => m.visit)).size;
+    body += `<br>${rec.members.length} mosaics from ${nv} visit${nv === 1 ? "" : "s"}, ${days[0]}${days.length > 1 ? ` to ${days[days.length - 1]}` : ""}`;
+    body += `<br>the deepest mosaic in each filter (${rec.tag})`;
+  } else {
+    const inf = img && img.info, mem = inf && inf.members, nv = S.nexp[rec.visit];
+    body += `${rec.start.replace("T", " ")} UTC <span class="small">(visit start)</span>`;
+    if (mem && mem.length) {
+      const ne = new Set(mem.map((m) => m.slice(0, 25))).size;
+      body += `<br>${mem.length} detector image${mem.length === 1 ? "" : "s"}, ${ne} exposure${ne === 1 ? "" : "s"}`;
+    } else if (nv) body += `<br>from the visit's ${nv} exposure${nv === 1 ? "" : "s"}`;
+    if (inf && Number.isFinite(inf.mean)) body += `<br>depth: mean ${inf.mean.toFixed(1)} s, max ${inf.max.toFixed(1)} s`;
+  }
+  const turned = S.northUp ? "shown north up" : rec.level === "L2" ? "" : rec.frame ? `oriented like ${rec.frame.det} of its visit (n: north up)` : "shown north up (no detector image of its visit found)";
+  if (rec.level !== "RGB") body += `<br><span class="fname">${rec.name}</span>`;
+  if (turned) body += `<br><span class="fname">${turned}</span>`;
+  if (img && !img.hasTarget) body += '<br><span class="warn">The target is not on this image; axes are from its center.</span>';
+  $("info").innerHTML = body;
+  $("tline").textContent = `Target ${S.target.label}: RA ${S.target.ra.toFixed(6)}, Dec ${fmt(S.target.dec, 6)}`;
+}
+function updateList() {
+  const box = $("imglist"), list = imgs();
+  const wd = Math.max(0, ...list.map((r) => r.where.length)), nd = String(list.length).length;
+  box.innerHTML = list.map((rec, k) => {
+    const im = images.get(rec.name), miss = im && im.missing;
+    const ne = rec.level === "L3" ? S.nexp[rec.visit] : 0;
+    if (rec.level === "RGB") return `<div data-k="${k}" class="${k === S.i && !S.extra ? "on" : ""}${miss ? " miss" : ""}">${String(k + 1).padStart(nd)} ` +
+      `${rec.where.padEnd(wd)} ${rec.tag.padEnd(13)} ${rec.members.map((m) => m.filt).join(" ")}${miss ? "  (file not public yet)" : ""}</div>`;
+    const depth = rec.level === "L3" ? `mean ${rec.exptime.toFixed(1)}s${ne ? `, ${ne} exp` : ""}` : `exp ${parseInt(rec.name.slice(21, 25), 10)} ${rec.exptime.toFixed(1).padStart(5)}s`;
+    return `<div data-k="${k}" class="${k === S.i && !S.extra ? "on" : ""}${miss ? " miss" : ""}">${String(k + 1).padStart(nd)} ` +
+      `${rec.where.padEnd(wd)} ${rec.filt} ${rec.start.replace("T", " ").slice(0, 16)} ${depth}${miss ? "  (file not public yet)" : ""}</div>`;
+  }).join("");
+  const on = box.querySelector(".on");                       // keep the current entry visible without scrolling the page
+  if (on && (on.offsetTop < box.scrollTop || on.offsetTop + on.offsetHeight > box.scrollTop + box.clientHeight)) box.scrollTop = on.offsetTop - box.clientHeight / 2;
+  const pend = S.sets[S.lv].pending.length;
+  $("pendnote").textContent = pend ? `Plus ${pend} listed in MAST whose files are not on the public storage yet.` : "";
+}
+function updateLevels() {
+  for (const lv of LEVEL_ORDER) {
+    const b = $("lv" + lv), n = S.sets[lv].images.length, p = S.sets[lv].pending.length, on = lv === S.lv;
+    b.textContent = `${on ? "✓ " : ""}${LEVELS[lv].label} · ${n}${p ? ` (+${p} pending)` : ""}`;
+    b.className = "lv" + (on ? " on" : ""); b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.disabled = !S.target || (lv !== "L2" && !MAN3);
+  }
+}
+function readoutAt(x, y) {
+  const img = S.img; if (!img) return;
+  const ix = Math.floor(x + 0.5), iy = Math.floor(y + 0.5), [ra, dec] = img.recipe.pixToSky(x, y);
+  let line2 = `x ${ix}  y ${iy}`;
+  if (ix < 0 || iy < 0 || ix >= img.n || iy >= img.n) line2 += "  (off the image)";
+  else if (img instanceof Composite) {
+    const vals = layersOf(img).map((l) => { const v = l.p.data ? l.p.data.at(ix, iy) : undefined;
+      return `${l.filt} ${v === undefined ? "–" : Number.isFinite(v) ? v.toPrecision(3) : "none"}`; });
+    for (let i = 0; i < vals.length; i += 4) line2 += "\n" + vals.slice(i, i + 4).join("  ") + (i + 4 >= vals.length ? "  MJy/sr" : "");
+  } else if (img.data) {
+    const val = img.data.at(ix, iy), q = img.dq ? img.dq.at(ix, iy) : undefined;
+    line2 += val === undefined ? "  (not loaded)" : !Number.isFinite(val) ? "  no data" : `  ${val.toPrecision(5)} ${img.unit}`;
+    if (q !== undefined) line2 += "  DQ " + (q === 0 ? "good" : DQ_BITS.filter((_, b) => (q >>> b) & 1).join("+"));
+  }
+  $("readout").textContent = `RA ${ra.toFixed(6)}  Dec ${fmt(dec, 6)}\n${line2}`;
+}
+// Image pixel under the pointer in the left (wide) or zoom panel, through the display frame
+function panelPixel(id, ev) {
+  const r = $(id).getBoundingClientRect(), L = id === "wide" ? P.WL : P.ZL, img = S.img;
+  const sx = ev.clientX - r.left - L - P.size / 2, sy = ev.clientY - r.top - P.T - P.size / 2;
+  if (!img || Math.abs(sx) > P.size / 2 || Math.abs(sy) > P.size / 2) return null;
+  if (id === "wide") { const g = wideGeom(img), [dx, dy] = fromDisp(img, sx / g.pxw, -sy / g.pxw); return [g.c + dx, g.c + dy]; }
+  if (!Number.isFinite(S.cx)) return null;
+  const px = P.size / (2 * view().hp), [dx, dy] = fromDisp(img, sx / px, -sy / px);
+  return [S.cx + dx, S.cy + dy];
+}
+
+// Save what both panels show as one PNG, with a caption line; numbered so saves never overwrite each other
+function saveView() {
+  const img = S.img; if (!img) return;
+  const a = $("wide"), b = $("zoom"), dpr = a.width / parseFloat(a.style.width), capH = Math.round(30 * dpr);
+  const c = document.createElement("canvas"); c.width = a.width + b.width; c.height = Math.max(a.height, b.height) + capH;
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(a, 0, 0); x.drawImage(b, a.width, 0);
+  const r = img.rec; x.fillStyle = "#222"; x.font = `${Math.round(13 * dpr)}px sans-serif`; x.textBaseline = "middle";
+  x.fillText(r.level === "RGB" ? `${S.target.label}  ·  color image of skycell ${r.where}  ·  ${r.members.map((m) => m.filt).join(", ")}  ·  ${S.northUp ? "north up" : "detector frame"}  ·  TIBER`
+    : `${S.target.label}  ·  ${r.name}  ·  ${r.filt}  ·  ${r.start.replace("T", " ")} UTC  ·  ${r.exptime.toFixed(1)} s  ·  ${S.northUp ? "north up" : "detector frame"}  ·  TIBER`, 12 * dpr, c.height - capH / 2);
+  const slug = (t) => t.replace(/[^A-Za-z0-9.+-]+/g, "_").replace(/^_|_$/g, "");
+  S.saved[r.name] = (S.saved[r.name] || 0) + 1;
+  const name = `${slug(S.target.label)}_${r.level === "RGB" ? "color_" : ""}${r.filt.replace(/\+/g, "-")}_${r.start.slice(0, 10)}_${r.where}_view${String(S.saved[r.name]).padStart(2, "0")}.png`;
+  c.toBlob((blob) => {
+    const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = name;
+    document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+    setStatus(`saved ${name}`);
+  }, "image/png");
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Interaction
+// ---------------------------------------------------------------------------------------------------------------
+function zoom(factor, fx, fy) {
+  if (!S.img) return;
+  const half = Math.min(MAX_HALF_ARCSEC, Math.max(2 * S.img.scale, S.view.half * factor)), f = half / S.view.half;
+  if (Number.isFinite(S.cx)) setViewPixel(fx + (S.cx - fx) * f, fy + (S.cy - fy) * f);
+  S.view.half = half;
+  fetchVisible(false); drawAll(); drawMap();
+}
+$("zoom").addEventListener("wheel", (ev) => {
+  if (!S.img) return; ev.preventDefault();
+  const p = panelPixel("zoom", ev) || [S.cx, S.cy];
+  zoom(1.2 ** Math.sign(ev.deltaY), p[0], p[1]);
+}, { passive: false });
+let drag = null;
+$("zoom").addEventListener("pointerdown", (ev) => { if (S.img && Number.isFinite(S.cx)) { drag = { x: ev.clientX, y: ev.clientY, cx: S.cx, cy: S.cy }; $("zoom").setPointerCapture(ev.pointerId); } });
+$("zoom").addEventListener("pointermove", (ev) => {
+  const p = panelPixel("zoom", ev); if (p) readoutAt(...p);
+  if (!drag) return;
+  const per = (2 * S.view.half / S.img.scale) / P.size, [dx, dy] = fromDisp(S.img, -(ev.clientX - drag.x) * per, (ev.clientY - drag.y) * per);
+  setViewPixel(drag.cx + dx, drag.cy + dy); drawAll();
+});
+$("zoom").addEventListener("pointerup", () => { if (drag) { drag = null; fetchVisible(false); drawMap(); } });
+$("wide").addEventListener("pointermove", (ev) => { const p = panelPixel("wide", ev); if (p) readoutAt(...p); });
+$("wide").addEventListener("click", (ev) => { const p = panelPixel("wide", ev); if (p) { setViewPixel(p[0], p[1]); fetchVisible(false); drawAll(); drawMap(); } });
+$("map").addEventListener("pointermove", (ev) => {
+  const h = mapHit(ev), hv = h && h.kind === "det" ? { id: h.id, expo: h.expo } : null;
+  $("map").style.cursor = h ? "pointer" : "default";
+  if ((hv && hv.id) !== (S.hover && S.hover.id) || (hv && hv.expo) !== (S.hover && S.hover.expo)) { S.hover = hv; drawMap(); }
+});
+$("map").addEventListener("pointerleave", () => { if (S.hover) { S.hover = null; drawMap(); } });
+$("map").addEventListener("click", (ev) => {
+  const h = mapHit(ev); if (!h || !S.img) return;
+  const [ra, dec] = S.map.g.toSky(h.px, h.py);
+  if (h.kind === "cell" || (S.img.rec.level === "L2" && h.id === S.img.rec.where)) {   // on the current image: move the zoom
+    S.view.ra = ra; S.view.dec = dec; placeView(); fetchVisible(false); drawAll(); drawMap(); return;
+  }
+  jumpTo(h.expo, h.id, ra, dec);
+});
+$("maphint").addEventListener("click", (ev) => { const k = ev.target.closest(".key"); if (k) { S.front = k.dataset.expo; drawMap(); } });
+// Switch level, keeping the zoom where it is: the image shown is one that covers the zoom position if there is one
+let levelToken = 0;
+async function setLevel(lv) {
+  if (lv === S.lv || !S.target || (lv !== "L2" && !MAN3)) return;
+  const from = S.rec, back = S.extra && S.back ? S.back : S.rec ? { lv: S.lv, i: S.i } : null, token = ++levelToken;
+  S.back = null; switchLevel(lv);
+  let pick = null;
+  if (from && S.view) { try { pick = await imageAtView(lv, from); } catch (e) { pick = null; } }
+  if (token !== levelToken) return;
+  if (pick && pick.rec) {
+    $("splash").style.display = "none"; $("main").style.display = "flex"; layout();
+    S.extra = true; S.extraWhy = "view"; S.back = back; showRec(pick.rec); return;
+  }
+  if (pick) S.i = S.idx[lv] = pick.k;
+  presentLevel();
+}
+function updateKeys() {
+  $("ckey").textContent = `zoom colors: ${S.autoScale ? "automatic" : "fixed"}`;
+  $("mkey").textContent = `left colors: ${S.wideMatch ? "as zoom" : "whole image"}`;
+  $("nkey").textContent = `north up: ${S.northUp ? "on" : "off"}`;
+}
+$("lvL2").addEventListener("click", () => setLevel("L2"));
+$("lvL3").addEventListener("click", () => setLevel("L3"));
+$("lvRGB").addEventListener("click", () => setLevel("RGB"));
+$("save").addEventListener("click", saveView);
+// Show boxes under each image: what is drawn on it, and so what a saved view holds
+for (const [id, panel, key] of [["shWideBox", "wide", "box"], ["shWideArrows", "wide", "arrows"], ["shWideTarget", "wide", "target"],
+                                ["shZoomArrows", "zoom", "arrows"], ["shZoomTarget", "zoom", "target"]]) {
+  $(id).addEventListener("change", (ev) => { S.show[panel][key] = ev.target.checked; ev.target.blur(); if (S.img) drawAll(); });
+}
+document.addEventListener("keydown", (ev) => {
+  if ((ev.target.tagName === "INPUT" && ev.target.type !== "checkbox") || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const toTarget = (reset) => {
+    S.view.ra = S.target.ra; S.view.dec = S.target.dec; if (reset) S.view.half = START_HALF_ARCSEC;
+    if (S.extra && !S.img.hasTarget && imgs().length) { S.back = null; show(S.i); return; }
+    placeView(); fetchVisible(false); drawAll(); drawMap();
+  };
+  const keys = {
+    ArrowRight: () => { S.back = null; show(S.i + 1); }, ArrowLeft: () => { if (S.back) goBack(); else show(S.i - 1); },
+    ArrowUp: () => zoom(1 / 1.5, S.cx, S.cy), ArrowDown: () => zoom(1.5, S.cx, S.cy),
+    t: () => toTarget(false), r: () => toTarget(true),
+    c: () => {
+      S.autoScale = !S.autoScale; updateKeys();
+      if (S.autoScale) stretch();
+      drawAll();
+      setStatus(S.autoScale ? "Zoom color scale: automatic (set from each view)" : "Zoom color scale: fixed (press c to make it automatic again)");
+    },
+    m: () => {
+      S.wideMatch = !S.wideMatch; updateKeys(); drawWide();
+      setStatus(S.wideMatch ? "Left panel: same color scale as the zoom panel (press m for its own)" : "Left panel: color scale set from the whole image (press m to match the zoom panel)");
+    },
+    n: () => {
+      S.northUp = !S.northUp; updateKeys(); setDisplay(S.img); fetchVisible(false); drawAll(); drawMap(); updateInfo();
+      setStatus(S.northUp ? "North up, east left (press n for the detector frame)" : "Detector frame: detector images as stored, mosaics turned to match their visit's detectors (press n for north up)");
+    },
+    g: () => { if (S.img.dq) { S.gray = !S.gray; drawZoom(); setStatus(S.gray ? "DO_NOT_USE pixels shown gray" : "DO_NOT_USE pixels shown with their values"); } },
+    s: () => saveView(),
+    l: () => setLevel(LEVEL_ORDER[(LEVEL_ORDER.indexOf(S.lv) + 1) % LEVEL_ORDER.length]) };
+  const f = keys[ev.key]; if (f && (S.img || ev.key === "l")) { ev.preventDefault(); f(); }
+});
+$("imglist").addEventListener("click", (ev) => { const k = ev.target.closest("[data-k]"); if (k) { S.back = null; show(parseInt(k.dataset.k)); } });
+window.addEventListener("resize", () => { if (S.target) { layout(); drawAll(); drawMap(); } });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Search: target -> images at both levels; "not observed" and "files pending" messages
+// ---------------------------------------------------------------------------------------------------------------
+// Images at a position: the lookups that find the target's images, also used to keep the zoom position when
+// switching between detector images, mosaics and color images
+const EXPOS = new Map();                                   // exposures/<visit>.json: a visit's detector outlines
+async function visitOutlines(v) {
+  if (!EXPOS.has(v)) EXPOS.set(v, getJSON(`${SITE}/exposures/${v}.json`, packed()).catch(() => null));
+  const ex = await EXPOS.get(v);
+  if (ex) S.nexp[v] = Object.keys(ex).length;
+  return ex;
+}
+// Does one of the visit's exposures cover (ra, dec)? A visit without outlines counts as covering it
+async function visitCovers(v, ra, dec) {
+  const ex = await visitOutlines(v);
+  return !ex || Object.values(ex).some((dets) => Object.values(dets).some((c) => inside(c, ra, dec)));
+}
+// Is (ra, dec) on the image, at least EDGE_MARGIN_ARCSEC inside its edges? Also how far inside (pixels)
+function edgeDepth(o, ra, dec) {
+  if (!o.recipe) return -Infinity;
+  const [x, y] = o.recipe.skyToPix(ra, dec), d = Math.min(x + 0.5, y + 0.5, o.n - 0.5 - x, o.n - 0.5 - y);
+  return Number.isFinite(d) ? d : -Infinity;
+}
+const inPixels = (o, ra, dec) => edgeDepth(o, ra, dec) >= EDGE_MARGIN_ARCSEC / (o.level === "L2" ? 0.11 : MAN3.cdelt[0] * 3600);
+const byDepth = (a, b) => b.exptime - a.exptime || (b.start > a.start ? 1 : b.start < a.start ? -1 : 0);
+// Detector images (L2) holding (ra, dec), deepest first, and those listed in MAST but not yet on the storage
+async function l2At(ra, dec) {
+  const k2 = tileKey(MAN2, ra, dec), rows = k2 ? (await tileData("tiles", k2)) || [] : [];
+  const hits = rows.filter((r) => inside(r[7], ra, dec));
+  if (hits.some((r) => r[3] !== "PENDING")) await loadModels();
+  const ready = hits.filter((r) => r[3] !== "PENDING").map((r) => ({ ...l2rec(r), recipe: new Recipe(MODELS[r[3]], r) }))
+    .filter((o) => inPixels(o, ra, dec)).sort(byDepth);
+  return { rows, ready, pending: hits.filter((r) => r[3] === "PENDING").map(l2rec) };
+}
+// Mosaics (L3) holding (ra, dec), deepest first, and pending ones. A mosaic's MAST footprint is its whole skycell,
+// which its exposures may only partly fill: a mosaic counts only if one of its visit's exposures covers (ra, dec)
+async function l3At(ra, dec) {
+  let ready = [], pending = [];
+  if (!MAN3) return { ready, pending };
+  const k3 = tileKey(MAN3, ra, dec), t3 = k3 ? await tileData("tiles_l3", k3) : null;
+  if (t3) {
+    const n3 = MAN3.shape[0];
+    for (const r of t3.rows) {
+      const mm = r[0].match(/^r\d{5}_p_v\d{14}_((\d{3}[pm]\d{2})x\d{2}y\d{2})_(f\d{3})$/); if (!mm) continue;
+      const o = { level: "L3", name: r[0], start: r[1], exptime: r[2], filt: mm[3].toUpperCase(), where: mm[1], n: n3,
+                  visit: r[0].slice(1, 6) + r[0].slice(10, 24) };
+      if (r[3] && t3.cells[mm[1]] && MAN3.regions[mm[2]]) {
+        o.recipe = new TanRecipe(t3.cells[mm[1]].map(snapHalf), MAN3.regions[mm[2]], MAN3.cdelt, MAN3.pc);
+        if (inPixels(o, ra, dec)) ready.push(o);
+      } else if (!r[3] && r[4] && inside(r[4], ra, dec)) pending.push(o);
+    }
+  }
+  const visits = [...new Set([...ready, ...pending].map((o) => o.visit))];
+  const covers = new Map(await Promise.all(visits.map(async (v) => [v, await visitCovers(v, ra, dec)])));
+  ready = ready.filter((o) => covers.get(o.visit)).sort(byDepth); pending = pending.filter((o) => covers.get(o.visit));
+  return { ready, pending };
+}
+// Color images: per skycell with mosaics in at least three filters, the deepest mosaic in each filter. One entry with
+// three filters (bluest, reddest, and the one nearest their middle in log wavelength), and one with all
+function colorRecs(ready3) {
+  const readyC = [], byCell = new Map();
+  for (const o of ready3) {
+    if (!FILTER_UM[o.filt]) continue;
+    if (!byCell.has(o.where)) byCell.set(o.where, new Map());
+    const m = byCell.get(o.where), cur = m.get(o.filt);
+    if (!cur || o.exptime > cur.exptime || (o.exptime === cur.exptime && o.start > cur.start)) m.set(o.filt, o);
+  }
+  for (const [cell, m] of byCell) {
+    const all = [...m.values()].sort((a, b) => FILTER_UM[a.filt] - FILTER_UM[b.filt]);
+    if (all.length < 3) continue;
+    const lo = all[0], hi = all[all.length - 1], mid = Math.sqrt(FILTER_UM[lo.filt] * FILTER_UM[hi.filt]);
+    const middle = all.slice(1, -1).sort((a, b) => Math.abs(Math.log(FILTER_UM[a.filt] / mid)) - Math.abs(Math.log(FILTER_UM[b.filt] / mid)))[0];
+    const mk = (members, tag) => ({ level: "RGB", name: `${cell} ${members.map((x) => x.filt).join("+")}`, where: cell, members, tag,
+      filt: members.map((x) => x.filt).join("+"), start: members.map((x) => x.start).sort()[0],
+      exptime: Math.max(...members.map((x) => x.exptime)), n: lo.n, recipe: lo.recipe });
+    readyC.push(mk([lo, middle, hi], "3 filters"));
+    if (all.length > 3) readyC.push(mk(all, `all ${all.length} filters`));
+  }
+  return readyC;
+}
+// On switching to level lv, the image to show so that the zoom stays where it is: the last image shown at that level
+// if it covers the zoom position, else the level's place in the target's list if that does, else another of the
+// target's images that does, else one found in the index at the zoom position (shown as an extra image). Among
+// several, the same visit and filter as the image just shown come first, then the same filter, then the position
+// deepest inside the image. null: keep the level's place in the target's list
+async function imageAtView(lv, from) {
+  const { ra, dec } = S.view, list = S.sets[lv].images, place = list[S.idx[lv] || 0];
+  const covers = async (o) => !!o && inPixels(o, ra, dec) && (o.level === "L2" || (o.level === "L3" ? await visitCovers(o.visit, ra, dec)
+    : (await Promise.all(o.members.map((m) => visitCovers(m.visit, ra, dec)))).every(Boolean)));
+  const last = S.lastAt[lv];
+  if (last && last !== place && !list.includes(last) && await covers(last)) return { rec: last };
+  if (await covers(place)) return null;
+  const visitOf = (o) => o.level === "L2" ? o.name.slice(1, 20) : o.level === "L3" ? o.visit : null;
+  const fv = visitOf(from), ff = from.level === "RGB" ? null : from.filt;
+  const allTag = !!(place && place.tag && place.tag.startsWith("all"));
+  const rank = (o) => o.level === "RGB" ? (o.tag.startsWith("all") === allTag ? 0 : 1) : visitOf(o) === fv && o.filt === ff ? 0 : o.filt === ff ? 1 : 2;
+  const best = (cands) => cands.map((o) => [rank(o), -edgeDepth(o, ra, dec), o]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][2];
+  const mine = [];
+  for (const o of list) if (await covers(o)) mine.push(o);
+  if (mine.length) return { k: list.indexOf(best(mine)) };
+  let found;
+  if (lv === "L2") found = (await l2At(ra, dec)).ready;
+  else { const a3 = await l3At(ra, dec); found = lv === "L3" ? a3.ready : colorRecs(a3.ready); }
+  const cands = [];
+  for (const o of found) if (await covers(o)) cands.push(o);
+  if (!cands.length) return null;
+  const rec = best(cands);
+  if (rec.level !== "L2") {                                // turned like its visit's detector at the zoom position
+    const near = await l2At(ra, dec);
+    rec.frame = await visitFrame(rec.level === "RGB" ? rec.members[0].visit : rec.visit, { ra, dec }, near.rows);
+  }
+  return { rec };
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function pendingHTML(list, where, what) {
+  const lines = list.slice().sort((a, b) => (a.start < b.start ? -1 : 1))
+    .map((r) => `<li>${r.start.replace("T", " ").slice(0, 16)} UTC, ${r.filt}, ${r.where}, ${r.exptime.toFixed(1)} s</li>`);
+  return `<h2>Observed, but the files are not public yet</h2><p>MAST lists ${list.length} ${what} of ${where} as public, ` +
+    `but their files have not yet been copied to STScI's public storage, which is where this page reads pixels from.</p>` +
+    `<ul style="max-height:220px;overflow:auto">${lines.join("")}</ul>` +
+    `<p>You can download them now from <a href="https://mast.stsci.edu/" target="_blank" rel="noopener">MAST</a> ` +
+    `(Mikulski Archive for Space Telescopes), or check back after the next index rebuild.</p>`;
+}
+function presentLevel() {
+  const set = S.sets[S.lv], where = `${esc(S.target.label)} (RA ${S.target.ra.toFixed(5)}, Dec ${fmt(S.target.dec, 5)})`, noun = LEVELS[S.lv].noun;
+  $("toolbar").style.display = "flex";
+  if (set.images.length) {
+    $("splash").style.display = "none"; $("main").style.display = "flex";
+    setStatus(`${set.images.length} ${noun}${set.images.length > 1 ? "s" : ""} of ${S.target.label}`);
+    layout(); show(S.i); return;
+  }
+  S.token++; if (S.img) S.img.cancel(); S.img = null; S.rec = null; $("main").style.display = "none";
+  const others = LEVEL_ORDER.filter((lv) => lv !== S.lv && S.sets[lv].images.length);
+  const tip = others.length ? `<p>${others.map((lv) => `${LEVELS[lv].label}: ${S.sets[lv].images.length}`).join("; ")} available; press <b>l</b> or use the switch above.</p>` : "";
+  const why = S.lv === "RGB" ? `<h2>No color images here yet</h2><p>A color image needs public mosaics of the same skycell in at least three filters covering ${where}.</p>`
+    : `<h2>No ${LEVELS[S.lv].label.toLowerCase()} here yet</h2><p>No public Roman ${noun} covers ${where}.</p>`;
+  $("splash").innerHTML = (set.pending.length ? pendingHTML(set.pending, where, noun + "s") : why) + tip;
+  $("splash").style.display = "block"; setStatus("");
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Start page: what the page does, and examples. Click a name to open it, or paste its line into the box; the last
+// number of an example is the half-width (arcsec) of its first view
+// ---------------------------------------------------------------------------------------------------------------
+const EXAMPLES = [
+  ["Galactic Center", [
+    ["Sgr A*", 266.41684, -29.00781, "8 filters · the black hole at the center of the Milky Way"],
+    ["Arches Cluster", 266.46042, -28.82444, "8 filters · the densest young star cluster in the Milky Way", 30],
+    ["Quintuplet Cluster", 266.55792, -28.83000, "8 filters · home of the Pistol Star", 30],
+    ["Sgr B2", 266.83500, -28.38528, "6 filters · giant molecular cloud", 60]]],
+  ["Orion", [
+    ["M42 (Trapezium)", 83.81858, -5.38967, "5 filters · θ¹ Ori C, the brightest star of the Orion Nebula", 30],
+    ["M43", 83.88250, -5.29917, "5 filters · De Mairan's Nebula", 60],
+    ["Running Man Nebula (NGC 1977)", 83.81583, -4.84444, "5 filters", 60]]],
+  ["Carina", [
+    ["NGC 3324", 159.33333, -58.64167, "8 filters · the nebula of Webb's Cosmic Cliffs", 60],
+    ["NGC 3293", 158.95417, -58.23000, "8 filters · the Gem Cluster", 60]]],
+  ["Large Magellanic Cloud", [
+    ["NGC 1898", 79.17183, -69.65678, "8 filters · globular cluster in the bar of the Large Magellanic Cloud", 30]]],
+  ["Galaxies and clusters of galaxies", [
+    ["NGC 1316 (Fornax A)", 50.67383, -37.20821, "4 filters, up to 10,000 s deep · radio galaxy in the Fornax cluster", 60],
+    ["Abell 3128", 52.64417, -52.55333, "5 filters, up to 6,700 s deep · the cluster's catalog center, between its galaxies", 120],
+    ["COSMOS field", 150.11917, 2.20583, "3 filters · center of the Cosmic Evolution Survey field", 60]]],
+  ["Star clusters", [
+    ["M13", 250.42183, 36.45986, "8 filters, up to 6,000 s deep · Hercules globular cluster", 60],
+    ["NGC 6811", 294.32083, 46.38833, "8 filters · open cluster in the Kepler field", 60]]],
+  ["Kepler field stars", [
+    ["KIC 12557548", 290.966208, 51.504718, "1 filter · host of the disintegrating planet Kepler-1520 b"],
+    ["Tabby's Star (KIC 8462852)", 301.56439, 44.45689, "1 filter · Boyajian's Star"]]],
+];
+const exampleText = (e) => `${e[0]} (${e[1].toFixed(5)}, ${e[2].toFixed(5)})`;
+function showHome() {
+  S.token++; if (S.img) S.img.cancel();
+  S.img = null; S.rec = null; S.target = null; S.extra = false; S.back = null; S.startHalf = null;
+  $("main").style.display = "none"; $("toolbar").style.display = "none"; $("target").value = ""; setStatus("");
+  const rows = EXAMPLES.map(([group, list]) => `<tr class="grp"><td colspan="3">${esc(group)}</td></tr>` + list.map((e) =>
+    `<tr><td><a href="#${encodeURIComponent(exampleText(e))}" data-half="${e[4] || ""}">${esc(e[0])}</a></td>` +
+    `<td><code class="cp" title="Click to select it, then copy">${esc(exampleText(e))}</code></td><td class="small">${esc(e[3])}</td></tr>`).join("")).join("");
+  $("splash").innerHTML = `<h2>Public Roman Wide Field Instrument images of any target</h2>` +
+    `<p>Type a target's name, or its RA and Dec (degrees, or hh:mm:ss dd:mm:ss), in the box above. Or start from one of these: ` +
+    `click a name to open it, or paste the line beside it into the box. Click TIBER at the top left to come back here.</p>` +
+    `<table class="ex">${rows}</table>` +
+    `<p class="small">The pixels are read straight from STScI's public storage as you look at them.</p>`;
+  $("splash").style.display = "block";
+}
+
+async function search(text) {
+  text = text.trim(); if (!text) return;
+  $("go").disabled = true; step("reading the image index…");
+  S.token++; if (S.img) S.img.cancel(); S.img = null; S.rec = null; S.extra = false; S.back = null; mapMessage("");
+  S.i = 0; S.idx = { L2: 0, L3: 0, RGB: 0 };
+  try {
+    await loadIndex();
+    let ra, dec, label = text;
+    // "Name (ra, dec)": the name is only a label, the coordinates are used as given (no name lookup)
+    const named = text.match(/^(.*\S)\s*\(([^()]*)\)\s*$/), inParens = named ? parseCoords(named[2]) : null;
+    const typed = inParens || parseCoords(text);
+    if (inParens) label = named[1];
+    if (typed) [ra, dec] = typed; else [ra, dec, label] = await resolveName(text);
+    if (!(ra >= 0 && ra < 360 && dec >= -90 && dec <= 90)) throw new Error("RA must be 0-360 and Dec -90 to +90 degrees");
+    S.target = { ra, dec, label }; S.view = { ra, dec, half: S.startHalf || START_HALF_ARCSEC }; S.startHalf = null;
+    history.replaceState(null, "", "#" + encodeURIComponent(text));
+    step("searching the image index…");
+    const a2 = await l2At(ra, dec);
+    S.rows2 = a2.rows; FRAMES.clear(); S.lastAt = {};             // level-2 rows near the target: detector frames for mosaics
+    const a3 = await l3At(ra, dec);
+    const ready2 = a2.ready, pend2 = a2.pending, ready3 = a3.ready, pend3 = a3.pending, readyC = colorRecs(ready3);
+    S.sets = { L2: { images: ready2, pending: pend2 }, L3: { images: ready3, pending: pend3 }, RGB: { images: readyC, pending: [] } };
+    const where = `${esc(label)} (RA ${ra.toFixed(5)}, Dec ${fmt(dec, 5)})`;
+    if (!ready2.length && !ready3.length && !pend2.length && !pend3.length) {
+      setStatus(""); $("main").style.display = "none"; $("toolbar").style.display = "none";
+      $("splash").innerHTML = `<h2>Not observed by Roman yet</h2><p>No public Roman Wide Field Instrument image covers ${where}.</p>` +
+        `<p class="small">Searched ${MAN2.n_images.toLocaleString()} detector images${MAN3 ? ` and ${MAN3.n_mosaics.toLocaleString()} mosaics` : ""}, ` +
+        `plus the images MAST lists but has not yet put on the public storage; index built ${MAN2.built.slice(0, 10)}.</p>`;
+      $("splash").style.display = "block"; updateLevels(); return;
+    }
+    if (!S.sets[S.lv].images.length) S.lv = ready2.length ? "L2" : ready3.length ? "L3" : pend2.length ? "L2" : "L3";
+    S.i = S.idx[S.lv];
+    updateLevels(); presentLevel();
+  } catch (e) {
+    setStatus(e.message, true);
+  } finally { $("go").disabled = false; }
+}
+
+window.addEventListener("unhandledrejection", (ev) => {
+  if (ev.reason && ev.reason.canceled) { ev.preventDefault(); return; }
+  setStatus(`Unexpected error: ${ev.reason && ev.reason.message || ev.reason}`, true);
+});
+window.addEventListener("error", (ev) => setStatus(`Unexpected error: ${ev.message}`, true));
+$("form").addEventListener("submit", (ev) => { ev.preventDefault(); search($("target").value); });
+window.addEventListener("hashchange", () => {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h) { showHome(); return; }
+  if (h !== $("target").value) { $("target").value = h; search(h); }
+});
+$("home").addEventListener("click", (ev) => { ev.preventDefault(); history.pushState(null, "", location.pathname + location.search); showHome(); });
+$("splash").addEventListener("click", (ev) => {                // an example: its first view's width; the same one again
+  const a = ev.target.closest("a[data-half]"); if (!a) return;
+  S.startHalf = parseFloat(a.dataset.half) || null;
+  const h = decodeURIComponent(a.hash.slice(1));
+  if (decodeURIComponent(location.hash.slice(1)) === h) { ev.preventDefault(); $("target").value = h; search(h); }
+});
+window.addEventListener("load", () => {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h) { $("target").value = h; search(h); }
+  else { showHome(); loadIndex().catch((e) => setStatus(e.message, true)); }
+});
+</script>
+</body>
+</html>
